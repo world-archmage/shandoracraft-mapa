@@ -122,3 +122,23 @@ a.nome:hover{color:var(--gold);text-decoration:underline;text-underline-offset:3
   .barra{left:0;padding:10px 16px}
   .busca{flex:1}
 }
+
+/* ícones de item */
+.ico-mc{image-rendering:pixelated;flex:none;vertical-align:middle}
+.base{display:inline-flex;align-items:center;gap:8px;font:400 12px var(--mono)}
+.titulo-linha{display:flex;align-items:center;gap:14px;margin-top:8px}.titulo-linha h1{margin:0}.titulo-ico:empty{display:none}
+.escolha-linha{display:flex;gap:8px}
+.btn.escolha{flex:1;justify-content:flex-start;gap:10px;height:40px;text-align:left}
+.btn.escolha .mono{margin-left:auto;font-size:12px}
+.seletor{width:min(760px,94vw);height:min(640px,84vh);padding:0;border:1px solid var(--line2);border-radius:2px;background:var(--bg);color:var(--ink);overflow:hidden}
+.seletor[open]{display:flex;flex-direction:column}
+.seletor-corpo{flex:1;min-height:0;overflow:auto}
+.seletor::backdrop{background:rgba(5,10,20,.75)}
+.seletor-topo{display:flex;gap:10px;align-items:center;padding:14px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.seletor-topo input{flex:1}
+.grade-ico{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px;padding:14px 16px}
+.cel{display:flex;align-items:center;justify-content:center;height:46px;padding:0;border:1px solid transparent;border-radius:2px;background:#0b1730;cursor:pointer}
+.cel:hover{border-color:var(--line2);background:#12244a}.cel.atual{border-color:var(--gold)}
+.cel img{image-rendering:pixelated}
+.seletor-pe{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);font-size:12px}
+.seletor-pe input{width:180px;height:30px}

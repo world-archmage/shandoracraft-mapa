@@ -1,0 +1,4 @@
+Ícones de inventário dos itens do Minecraft, baixados da Minecraft Wiki (https://minecraft.wiki) pelo script ferramentas/baixar-icones-wiki.py.
+Texto e imagens da wiki: licença CC BY-NC-SA 3.0 (https://creativecommons.org/licenses/by-nc-sa/3.0/), uso não comercial, com atribuição e mesma licença.
+As texturas são propriedade da Mojang Studios. O ShandoraCraft é um projeto de fãs, sem fins lucrativos e sem relação com a Mojang ou a Microsoft.
+Para remover tudo: apagar esta pasta; o painel volta a pedir o ID do item digitado.

@@ -73,7 +73,7 @@ const TIPOS = {
       { k: 'tipo', g: 'Identificação', curto: true, l: 'Tipo', t: 'sel', opts: ['Arma', 'Armadura', 'Ferramenta', 'Consumível', 'Material', 'Missão ou chave', 'Cosmético', 'Outro'] },
       { k: 'raridade', g: 'Identificação', curto: true, l: 'Raridade', t: 'sel', opts: ['Comum', 'Incomum', 'Raro', 'Épico', 'Lendário'] },
       { k: 'status', g: 'Identificação', curto: true, l: 'Situação', t: 'sel', opts: STATUS },
-      { k: 'material', g: 'No jogo', l: 'Item vanilla de base', t: 'text', max: 60, hint: 'ID do Minecraft, como DIAMOND_SWORD. Sem resource pack: o visual é o do item vanilla.' },
+      { k: 'material', g: 'No jogo', l: 'Item vanilla de base', t: 'material', hint: 'O item do Minecraft que o jogador vê. Sem resource pack: o visual é sempre o do item vanilla.' },
       { k: 'idInterno', g: 'No jogo', l: 'ID interno', t: 'text', max: 60, hint: 'Marca gravada no item (PDC) para o plugin reconhecê-lo. Ex.: espada_dourada.' },
       { k: 'nivelMin', g: 'No jogo', l: 'Nível para usar', t: 'num', int: true, min: 1, max: 60 },
       { k: 'profissao', g: 'No jogo', l: 'Profissão exigida', t: 'sel', opts: PROFISSOES },
@@ -105,6 +105,8 @@ function limparCampos(campos, src, erros, prefixo) {
       if (v !== null) { if (c.int) v = Math.round(v); v = Math.min(c.max ?? 1e12, Math.max(c.min ?? -1e12, v)); }
     } else if (c.t === 'sel') {
       v = c.opts.includes(v) ? v : '';
+    } else if (c.t === 'material') {
+      v = typeof v === 'string' && /^[A-Za-z0-9_]{1,60}$/.test(v.trim()) ? v.trim().toUpperCase() : '';
     } else if (c.t === 'ilha') {
       v = Number.isInteger(v) && v >= 1 && v <= 9999 ? v : null;
     } else if (c.t === 'ref') {

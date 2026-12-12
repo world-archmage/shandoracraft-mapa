@@ -72,6 +72,9 @@ const Store = {
 /* ---------- estado ---------- */
 let db = { npcs: [], missoes: [], itens: [], historico: [] };
 let ilhas = [];
+let icones = []; // [[id, nome]] dos ícones disponíveis em icones/
+const iconeDe = (material) => (material && icones.some((i) => i[0] === material.toLowerCase()) ? `icones/${material.toLowerCase()}.png` : null);
+const imgIcone = (material, px) => { const u = iconeDe(material); return u ? h('img', { class: 'ico-mc', src: u, width: px || 24, height: px || 24, alt: '', loading: 'lazy' }) : null; };
 let sync = { estado: 'ok', quando: null };
 let sujo = false, rascunho = null, hashAtual = '', ignorar = false;
 const porId = (tipo, id) => db[tipo].find((e) => e.id === id);
@@ -88,6 +91,7 @@ async function carregar() {
     guardaCache(); sync = { estado: 'ok', quando: new Date() };
   } catch (er) { sync = { ...sync, estado: 'erro' }; throw er; } finally { $('#carga').hidden = true; }
   try { if (!ilhas.length) ilhas = (await (await fetch('../ilhas-mapa.json')).json()).ilhas; } catch { /* sem a lista, a ilha vira só número */ }
+  try { if (!icones.length) { const j = await (await fetch('icones/indice.json')).json(); if (Array.isArray(j)) icones = j; } } catch { /* sem os ícones, o item base vira um campo de texto */ }
 }
 
 /* ---------- referências, avisos e usos ---------- */
@@ -174,6 +178,39 @@ function mc(texto, base) {
   solta(); return raiz;
 }
 const COR_RARIDADE = { Comum: '#fff', Incomum: '#5f5', Raro: '#55f', Épico: '#a0a', Lendário: '#fa0' };
+
+
+/* ---------- seletor de item base (com ícones) ---------- */
+function abrirSeletor(atual, aoEscolher) {
+  const dlg = h('dialog', { class: 'seletor' });
+  const grade = h('div', { class: 'grade-ico' }), mais = h('button', { class: 'btn', type: 'button' }, 'Mostrar mais'), cont = h('span', { class: 'muted' });
+  const busca = h('input', { type: 'search', placeholder: 'Buscar por nome ou ID, em inglês (ex.: sword, bread)', 'aria-label': 'Buscar item' });
+  const manual = h('input', { type: 'text', placeholder: 'Outro ID, ex.: COMPASS', maxlength: 60, 'aria-label': 'ID manual' });
+  let achados = [], mostrados = 0;
+  const fecha = () => { dlg.close ? dlg.close() : dlg.removeAttribute('open'); dlg.remove(); };
+  const escolhe = (m) => { aoEscolher(m); fecha(); };
+  const lote = () => {
+    for (const [id, nome] of achados.slice(mostrados, mostrados + 240)) {
+      grade.append(h('button', { type: 'button', class: 'cel' + (id.toUpperCase() === atual ? ' atual' : ''), title: `${nome} (${id.toUpperCase()})`, onclick: () => escolhe(id.toUpperCase()) },
+        h('img', { src: `icones/${id}.png`, width: 32, height: 32, alt: nome, loading: 'lazy' })));
+    }
+    mostrados = Math.min(achados.length, mostrados + 240); mais.hidden = mostrados >= achados.length;
+    cont.textContent = `${achados.length} itens`;
+  };
+  const filtra = () => {
+    const q = busca.value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    achados = q ? icones.filter(([id, nome]) => id.includes(q) || nome.toLowerCase().replace(/[\s-]+/g, '_').includes(q)) : icones;
+    grade.replaceChildren(); mostrados = 0; lote();
+  };
+  busca.addEventListener('input', filtra); mais.addEventListener('click', lote);
+  manual.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); if (/^[A-Za-z0-9_]{1,60}$/.test(manual.value.trim())) escolhe(manual.value.trim().toUpperCase()); } });
+  dlg.append(h('div', { class: 'seletor-topo' }, busca, cont, h('button', { class: 'btn', type: 'button', onclick: fecha }, 'Fechar')), h('div', { class: 'seletor-corpo' }, grade, h('div', { style: 'text-align:center;margin:0 0 14px' }, mais)),
+    h('div', { class: 'seletor-pe' }, h('span', { class: 'muted' }, 'Não achou? '), manual, h('span', { class: 'muted', style: 'margin-left:auto' }, 'Ícones: ', h('a', { href: 'https://minecraft.wiki', target: '_blank', rel: 'noopener' }, 'Minecraft Wiki'), ' (CC BY-NC-SA 3.0). Texturas © Mojang.')));
+  dlg.addEventListener('click', (ev) => { if (ev.target === dlg) fecha(); });
+  dlg.addEventListener('cancel', () => dlg.remove());
+  document.body.append(dlg); filtra();
+  dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); busca.focus();
+}
 
 /* ---------- peças de tela ---------- */
 const status = (s) => (s ? h('span', { class: 'st s-' + s.replace(/ /g, '-') }, s) : h('span', { class: 'muted' }, '—'));
@@ -297,7 +334,7 @@ function busca(c, q) {
 const COLUNAS = {
   npcs: [['Nome', (e) => link('npcs', e), (e) => semCor(e.nome)], ['Tipo', (e) => (e.elite ? `${e.tipo} · elite` : e.tipo), (e) => e.tipo || ''], ['Nível', faixa, (e) => e.nivel || 0, 'n'], ['Ilha', (e) => (e.ilha ? rotIlha(e.ilha) : ''), (e) => e.ilha || 0], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
   missoes: [['Nome', (e) => link('missoes', e), (e) => semCor(e.nome)], ['Tipo', (e) => e.tipo], ['Nível', (e) => e.nivelMin || '', (e) => e.nivelMin || 0, 'n'], ['Entregue por', (e) => semCor(nomeDe('npcs', e.npcInicio) || ''), (e) => semCor(nomeDe('npcs', e.npcInicio) || '')], ['Ilha', (e) => (e.ilha ? rotIlha(e.ilha) : ''), (e) => e.ilha || 0], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
-  itens: [['Nome', (e) => link('itens', e), (e) => semCor(e.nome)], ['Tipo', (e) => e.tipo], ['Raridade', (e) => e.raridade], ['Base', (e) => e.material || '', (e) => e.material || ''], ['Nível', (e) => e.nivelMin || '', (e) => e.nivelMin || 0, 'n'], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
+  itens: [['Nome', (e) => link('itens', e), (e) => semCor(e.nome)], ['Tipo', (e) => e.tipo], ['Raridade', (e) => e.raridade], ['Base', (e) => (e.material ? h('span', { class: 'base' }, imgIcone(e.material, 20), e.material) : ''), (e) => e.material || ''], ['Nível', (e) => e.nivelMin || '', (e) => e.nivelMin || 0, 'n'], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
 };
 const filtros = {};
 
@@ -337,6 +374,7 @@ function editor(c, tipo, existente) {
   if (!existente) rascunho = null;
   if (!existente && !e.status) e.status = 'Rascunho';
   const titulo = h('h1', {}, existente ? semCor(existente.nome) : T.novo);
+  const tituloIco = h('span', { class: 'titulo-ico' });
   const form = h('div'), lado = h('aside', { class: 'lado' });
   const btnSalvar = h('button', { class: 'btn prim', disabled: !!existente }, 'Salvar'), marcaSujo = h('span', { class: 'sujo', hidden: true }, 'Alterações não salvas');
   const muda = () => { sujo = true; btnSalvar.disabled = false; marcaSujo.hidden = false; atualizaLado(); };
@@ -346,6 +384,13 @@ function editor(c, tipo, existente) {
     if (ch.t === 'text') return h('input', { type: 'text', value: val || '', maxlength: ch.max, list: ch.dica ? 'dl-alvos' : null, oninput: (ev) => { set(ev.target.value); if (ch.k === 'nome' && !existente) titulo.textContent = semCor(ev.target.value) || T.novo; } });
     if (ch.t === 'area') return h('textarea', { maxlength: ch.max || 4000, oninput: (ev) => set(ev.target.value) }, val || '');
     if (ch.t === 'num') return h('input', { type: 'number', value: val ?? '', min: ch.min, max: ch.max, step: ch.int ? 1 : 'any', oninput: (ev) => set(ev.target.value === '' ? null : Number(ev.target.value)) });
+    if (ch.t === 'material') {
+      if (!icones.length) return h('input', { type: 'text', value: val || '', maxlength: 60, placeholder: 'DIAMOND_SWORD', oninput: (ev) => set(ev.target.value.toUpperCase()) });
+      const nomeIco = () => { const i = icones.find((x) => x[0] === (obj[ch.k] || '').toLowerCase()); return i ? i[1] : ''; };
+      const botao = h('button', { type: 'button', class: 'btn escolha', onclick: () => abrirSeletor(obj[ch.k], (m) => { set(m); redesenha(); }) },
+        obj[ch.k] ? [imgIcone(obj[ch.k], 24), h('span', {}, nomeIco() || obj[ch.k]), h('span', { class: 'muted mono' }, obj[ch.k])] : h('span', { class: 'muted' }, 'Escolher o item base…'));
+      return h('div', { class: 'escolha-linha' }, botao, obj[ch.k] ? h('button', { type: 'button', class: 'btn', title: 'Limpar', 'aria-label': 'Limpar item base', onclick: () => { set('', true); } }, '✕') : '');
+    }
     if (ch.t === 'bool') return h('label', { class: 'sim' }, h('input', { type: 'checkbox', checked: !!val, onchange: (ev) => set(ev.target.checked) }), 'Sim');
     if (ch.t === 'sel') return h('select', { onchange: (ev) => set(ev.target.value, ch.k === 'tipo') }, h('option', { value: '' }, '—'), ch.opts.map((o) => h('option', { value: o, selected: o === val }, o)));
     if (ch.t === 'ilha') return h('select', { onchange: (ev) => set(ev.target.value ? Number(ev.target.value) : null) }, h('option', { value: '' }, '—'),
@@ -386,10 +431,11 @@ function editor(c, tipo, existente) {
   const atualizaLado = () => {
     lado.replaceChildren();
     const limpo = limpar(tipo, e).data; limpo.id = e.id;
+    if (tipo === 'itens') tituloIco.replaceChildren(imgIcone(limpo.material, 40) || '');
     const A = avisos(tipo, limpo);
     lado.append(h('section', {}, h('h4', {}, 'Avisos'), A.length ? h('ul', { class: 'atencao' }, A.map((a) => h('li', { class: a.n }, h('span', { class: 'm' }, MARCA[a.n]), h('span', {}, a.m)))) : h('p', { class: 'muted', style: 'margin:0' }, 'Nada a avisar.')));
     if (tipo === 'itens') {
-      lado.append(h('section', {}, h('h4', {}, 'Prévia no jogo'), h('div', { class: 'tip' }, h('span', { class: 't' }, mc(e.nome || 'Sem nome', COR_RARIDADE[e.raridade] || '#fff')), mc(e.lore || '', '#aaa'))));
+      lado.append(h('section', {}, h('h4', {}, 'Prévia no jogo'), h('div', { class: 'tip' }, h('span', { class: 't' }, mc(e.nome || 'Sem nome', COR_RARIDADE[e.raridade] || '#fff')), mc(e.lore || '', '#aaa')), imgIcone(limpo.material, 32) ? h('p', { class: 'muted', style: 'margin:8px 0 0;font-size:12px' }, 'Item base: ', limpo.material) : ''));
     }
     if (existente) {
       const u = usos(tipo, existente);
@@ -421,7 +467,7 @@ function editor(c, tipo, existente) {
   document.onkeydown = (ev) => { if ((ev.ctrlKey || ev.metaKey) && ev.key === 's' && $('.barra')) { ev.preventDefault(); salvar(); } };
 
   desenhaForm(); atualizaLado();
-  c.append(h('div', { class: 'topo-ed' }, h('a', { class: 'volta', href: '#/' + tipo }, '← ' + T.rotulo), titulo, existente ? status(existente.status) : ''),
+  c.append(h('div', { class: 'topo-ed' }, h('a', { class: 'volta', href: '#/' + tipo }, '← ' + T.rotulo), h('div', { class: 'titulo-linha' }, tituloIco, titulo), existente ? status(existente.status) : ''),
     h('div', { class: 'editor' }, form, lado),
     h('div', { class: 'barra' }, btnSalvar, h('a', { class: 'btn', href: '#/' + tipo }, existente ? 'Fechar' : 'Cancelar'), marcaSujo, h('span', { class: 'esp' }),
       existente ? h('button', { class: 'btn', onclick: () => { rascunho = { tipo, e: { ...clone(e), nome: e.nome + ' (cópia)', id: undefined, status: 'Rascunho' } }; sujo = false; ir(`#/${tipo}/novo`); } }, 'Duplicar') : '',
