@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShandoraCraft Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shandora.css">
+<link rel="stylesheet" href="painel.css">
+</head>
+<body>
+<header class="sc-nav">
+  <a class="marca" href="../">Shandora<b>Craft</b> Panel</a>
+  <input id="busca" type="search" placeholder="Buscar em tudo (NPC, missão, item)…" aria-label="Busca geral" autocomplete="off">
+  <nav class="links"><a href="../">Mapa das ilhas</a><a href="../devlog.html">Devlog</a><button id="autor" title="Quem está editando"></button></nav>
+</header>
+<div class="layout">
+  <nav class="lateral" id="lateral" aria-label="Seções"></nav>
+  <main id="conteudo" tabindex="-1"></main>
+</div>
+<div id="aviso" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="schema.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
