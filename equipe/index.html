@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ShandoraCraft Panel</title>
+<title>ShandoraCraft · Painel da equipe</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shandora.css">
 <link rel="stylesheet" href="painel.css">
 </head>
 <body>
 <header class="sc-nav">
-  <a class="marca" href="../">Shandora<b>Craft</b> Panel</a>
-  <input id="busca" type="search" placeholder="Buscar em tudo (NPC, missão, item)…" aria-label="Busca geral" autocomplete="off">
-  <nav class="links"><a href="../">Mapa das ilhas</a><a href="../devlog.html">Devlog</a><button id="autor" title="Quem está editando"></button></nav>
+  <a class="marca" href="../"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2z" fill="currentColor" fill-opacity=".25"/></svg><span>ShandoraCraft</span><span class="t">Painel</span></a>
+  <form id="formBusca" class="busca" role="search"><input id="busca" type="search" placeholder="Buscar em tudo" aria-label="Buscar em tudo" autocomplete="off"></form>
+  <nav class="links"><a href="../">Mapa das ilhas</a><a href="../devlog.html">Devlog</a></nav>
 </header>
-<div class="layout">
-  <nav class="lateral" id="lateral" aria-label="Seções"></nav>
+<div class="carga" id="carga" hidden></div>
+<div class="corpo">
+  <nav id="lateral" aria-label="Seções"></nav>
   <main id="conteudo" tabindex="-1"></main>
 </div>
 <div id="aviso" role="status" aria-live="polite"></div>

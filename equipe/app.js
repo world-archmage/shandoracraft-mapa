@@ -19,31 +19,30 @@ function h(tag, props, ...kids) {
 const slug = (s) => String(s).replace(/&[0-9a-fk-or]/gi, '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'sem-nome';
 const semCor = (s) => String(s || '').replace(/&[0-9a-fk-or]/gi, '');
 const fmtData = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+const clone = (o) => JSON.parse(JSON.stringify(o));
 let tAviso;
 function aviso(msg, tipo) {
   const el = $('#aviso'); el.textContent = msg; el.className = tipo || ''; el.style.display = 'block';
-  clearTimeout(tAviso); tAviso = setTimeout(() => { el.style.display = 'none'; }, tipo === 'erro' ? 8000 : 3000);
+  clearTimeout(tAviso); tAviso = setTimeout(() => { el.style.display = 'none'; }, tipo === 'erro' ? 9000 : 3000);
 }
 function baixar(nome, texto, mime) {
   const a = h('a', { href: URL.createObjectURL(new Blob([texto], { type: mime })), download: nome }); a.click(); URL.revokeObjectURL(a.href);
 }
 const csvCel = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+const autor = () => localStorage.getItem('sc-autor') || 'desconhecido';
 
-/* ---------- acesso aos dados: planilha do Google ou, sem endereço, modo de teste no navegador ---------- */
+/* ---------- dados: a planilha do Google (ou, sem endereço no config.js, o navegador, só para testes) ---------- */
 const Store = {
   teste: !CONFIG.url,
   async chamar(corpo) {
-    for (;;) {
-      let senha = localStorage.getItem('sc-senha');
-      if (!senha) { senha = prompt('Senha da equipe:'); if (!senha) throw new Error('Sem senha, sem acesso.'); }
-      // sem cabeçalho de tipo: o navegador manda como texto simples e dispensa a checagem prévia (CORS) que o Apps Script não responde
-      const r = await fetch(CONFIG.url, { method: 'POST', body: JSON.stringify({ ...corpo, senha, autor: autor() }) });
-      const j = await r.json();
-      if (j.erro === 'senha') { localStorage.removeItem('sc-senha'); aviso('Senha errada.', 'erro'); continue; }
-      if (j.erro) throw new Error(j.erro);
-      localStorage.setItem('sc-senha', senha);
-      return j;
-    }
+    const senha = localStorage.getItem('sc-senha');
+    if (!senha) throw Object.assign(new Error('Informe a senha da equipe.'), { codigo: 'senha' });
+    // sem cabeçalho de tipo: o navegador envia texto simples e dispensa a checagem prévia (CORS), que o Apps Script não responde
+    const r = await fetch(CONFIG.url, { method: 'POST', body: JSON.stringify({ ...corpo, senha, autor: autor() }) });
+    const j = await r.json();
+    if (j.erro === 'senha') { localStorage.removeItem('sc-senha'); throw Object.assign(new Error('Senha incorreta.'), { codigo: 'senha' }); }
+    if (j.erro) throw new Error(j.erro);
+    return j;
   },
   local() { return JSON.parse(localStorage.getItem('sc-teste') || '{"npcs":[],"missoes":[],"itens":[],"historico":[]}'); },
   salvarLocal(d) { localStorage.setItem('sc-teste', JSON.stringify(d)); },
@@ -52,47 +51,48 @@ const Store = {
     if (!this.teste) return this.chamar({ acao: 'criar', tipo, entrada });
     const d = this.local(); let id = slug(entrada.nome), n = 2;
     while (d[tipo].some((e) => e.id === id)) id = slug(entrada.nome) + '-' + n++;
-    const e = { ...entrada, id, rev: 1, criadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString(), atualizadoPor: autor() };
-    d[tipo].push(e); d.historico.unshift({ quando: e.atualizadoEm, autor: autor(), acao: 'criou', tipo, id, nome: e.nome });
-    this.salvarLocal(d); return e;
+    const agora = new Date().toISOString();
+    const e = { ...entrada, id, rev: 1, criadoEm: agora, atualizadoEm: agora, atualizadoPor: autor() };
+    d[tipo].push(e); this.salvarLocal(d); return e;
   },
   async editar(tipo, entrada) {
     if (!this.teste) return this.chamar({ acao: 'editar', tipo, entrada });
     const d = this.local(), i = d[tipo].findIndex((e) => e.id === entrada.id);
     if (i < 0) throw new Error('Este cadastro não existe mais.');
-    if (d[tipo][i].rev !== entrada.rev) throw new Error('Outra pessoa salvou este cadastro antes. Recarregue a página para ver a versão nova.');
+    if (d[tipo][i].rev !== entrada.rev) throw new Error('Outra pessoa salvou este cadastro antes. Atualize os dados para ver a versão nova.');
     const e = { ...entrada, rev: entrada.rev + 1, criadoEm: d[tipo][i].criadoEm, atualizadoEm: new Date().toISOString(), atualizadoPor: autor() };
-    d[tipo][i] = e; d.historico.unshift({ quando: e.atualizadoEm, autor: autor(), acao: 'editou', tipo, id: e.id, nome: e.nome });
-    this.salvarLocal(d); return e;
+    d[tipo][i] = e; this.salvarLocal(d); return e;
   },
   async apagar(tipo, id) {
     if (!this.teste) return this.chamar({ acao: 'apagar', tipo, id });
-    const d = this.local(), e = d[tipo].find((x) => x.id === id);
-    d[tipo] = d[tipo].filter((x) => x.id !== id);
-    d.historico.unshift({ quando: new Date().toISOString(), autor: autor(), acao: 'apagou', tipo, id, nome: e ? e.nome : id });
-    this.salvarLocal(d);
+    const d = this.local(); d[tipo] = d[tipo].filter((x) => x.id !== id); this.salvarLocal(d);
   },
 };
-const autor = () => localStorage.getItem('sc-autor') || 'desconhecido';
 
 /* ---------- estado ---------- */
 let db = { npcs: [], missoes: [], itens: [], historico: [] };
 let ilhas = [];
-let sujo = false; // há edição não salva
-let rascunho = null; // cópia para "Duplicar"
+let sync = { estado: 'ok', quando: null };
+let sujo = false, rascunho = null, hashAtual = '', ignorar = false;
 const porId = (tipo, id) => db[tipo].find((e) => e.id === id);
 const nomeDe = (tipo, id) => { const e = porId(tipo, id); return e ? e.nome : null; };
-const rotIlha = (n) => { const i = ilhas.find((x) => x.n === n); return i ? `${n} · ${i.id} (${i.tam})` : String(n); };
+const rotIlha = (n) => { const i = ilhas.find((x) => x.n === n); return i ? `${n} · ${i.id}` : String(n); };
+const faixa = (e) => (e.nivel && e.nivelMax && e.nivelMax !== e.nivel ? `${e.nivel}–${e.nivelMax}` : (e.nivel || ''));
+const registrar = (acao, tipo, e) => { db.historico.unshift({ quando: new Date().toISOString(), autor: autor(), acao, tipo, id: e.id, nome: e.nome }); db.historico.length = Math.min(db.historico.length, 100); };
+const guardaCache = () => { if (!Store.teste) try { localStorage.setItem('sc-cache', JSON.stringify(db)); } catch { /* cache cheio: segue sem */ } };
 
 async function carregar() {
-  db = { npcs: [], missoes: [], itens: [], historico: [], ...(await Store.tudo()) };
+  $('#carga').hidden = false; sync = { ...sync, estado: 'carregando' }; if ($('#lateral').firstChild) lateral(atualLateral);
+  try {
+    db = { npcs: [], missoes: [], itens: [], historico: [], ...(await Store.tudo()) };
+    guardaCache(); sync = { estado: 'ok', quando: new Date() };
+  } catch (er) { sync = { ...sync, estado: 'erro' }; throw er; } finally { $('#carga').hidden = true; }
   try { if (!ilhas.length) ilhas = (await (await fetch('../ilhas-mapa.json')).json()).ilhas; } catch { /* sem a lista, a ilha vira só número */ }
 }
 
 /* ---------- referências, avisos e usos ---------- */
 function usos(tipo, e) {
-  const out = [];
-  const add = (t, x, como) => out.push({ tipo: t, e: x, como });
+  const out = [], add = (t, x, como) => out.push({ tipo: t, e: x, como });
   if (tipo === 'itens') {
     for (const n of db.npcs) {
       if ((n.vende || []).some((r) => r.item === e.id)) add('npcs', n, 'vende');
@@ -106,10 +106,10 @@ function usos(tipo, e) {
     for (const m of db.missoes) {
       if (m.npcInicio === e.id) add('missoes', m, 'entrega');
       if (m.npcFim === e.id) add('missoes', m, 'recebe a conclusão de');
-      if ((m.objetivos || []).some((o) => /NPC|mob/.test(o.tipo) && slug(o.alvo) === slug(e.nome))) add('missoes', m, 'é alvo de');
+      if ((m.objetivos || []).some((o) => /NPC|mob/.test(o.tipo) && slug(o.alvo) === slug(e.nome))) add('missoes', m, 'tem como alvo');
     }
   } else {
-    for (const m of db.missoes) if ((m.preRequisitos || []).some((r) => r.missao === e.id)) add('missoes', m, 'é liberada por esta');
+    for (const m of db.missoes) if ((m.preRequisitos || []).some((r) => r.missao === e.id)) add('missoes', m, 'exige esta antes');
   }
   return out;
 }
@@ -117,19 +117,19 @@ function usos(tipo, e) {
 function avisos(tipo, e) {
   const A = [], erro = (m) => A.push({ n: 'erro', m }), av = (m) => A.push({ n: 'aviso', m }), info = (m) => A.push({ n: 'info', m });
   const refs = (lista, campo, alvo, rot) => (lista || []).forEach((r) => { if (r[campo] && !porId(alvo, r[campo])) erro(`${rot} aponta para um cadastro que não existe (${r[campo]}).`); });
-  if (!e.ilha) info('Sem ilha definida.');
   if (tipo === 'npcs') {
     const mob = e.tipo === 'Mob hostil' || e.tipo === 'Chefe';
+    if (!e.ilha && !mob) info('Sem ilha definida.');
+    if (e.nivelMax && e.nivel && e.nivelMax < e.nivel) erro('O nível máximo é menor que o mínimo.');
     if (e.tipo === 'Comerciante' && !(e.vende || []).length) av('Comerciante sem nenhum item à venda.');
     if (e.tipo === 'Dá missões' && !usos(tipo, e).some((u) => u.como === 'entrega')) av('Está como "Dá missões", mas nenhuma missão sai dele.');
     if (mob && !e.nivel) av('Mob sem nível: vida, dano e XP dependem dele.');
     if (mob && !(e.drops || []).length) info('Mob sem drops.');
-    if (mob && !e.nomeInterno) av('Sem nome interno do MythicMobs.');
     if (e.nomeInterno && /\s/.test(e.nomeInterno)) erro('O nome interno não pode ter espaços.');
-    if (e.y != null && e.x == null) info('Coordenadas incompletas.');
     refs(e.vende, 'item', 'itens', 'Item à venda'); refs(e.drops, 'item', 'itens', 'Drop');
-    (e.vende || []).forEach((r) => { if (r.item && r.preco == null) av(`"${nomeDe('itens', r.item)}" está à venda sem preço.`); });
+    (e.vende || []).forEach((r) => { if (r.item && r.preco == null) av(`"${semCor(nomeDe('itens', r.item))}" está à venda sem preço.`); });
   } else if (tipo === 'missoes') {
+    if (!e.ilha) info('Sem ilha definida.');
     if (!e.npcInicio) av('Nenhum NPC entrega esta missão.');
     else if (!porId('npcs', e.npcInicio)) erro('O NPC que entrega não existe.');
     if (e.npcFim && !porId('npcs', e.npcFim)) erro('O NPC que recebe não existe.');
@@ -173,40 +173,56 @@ function mc(texto, base) {
 }
 const COR_RARIDADE = { Comum: '#fff', Incomum: '#5f5', Raro: '#55f', Épico: '#a0a', Lendário: '#fa0' };
 
-/* ---------- navegação ---------- */
-function pilulaStatus(s) { return s ? h('span', { class: 'pil s-' + s.replace(/ /g, '-') }, s) : ''; }
-function link(tipo, e) { return h('a', { class: 'nome', href: `#/${tipo}/${e.id}` }, semCor(e.nome)); }
+/* ---------- peças de tela ---------- */
+const status = (s) => (s ? h('span', { class: 'st s-' + s.replace(/ /g, '-') }, s) : h('span', { class: 'muted' }, '—'));
+const link = (tipo, e) => h('a', { class: 'nome', href: `#/${tipo}/${e.id}` }, semCor(e.nome));
+const MARCA = { erro: '▲', aviso: '●', info: '○' };
 
+let atualLateral = 'inicio';
 function lateral(atual) {
+  atualLateral = atual;
   const el = $('#lateral'); el.replaceChildren();
   const it = (href, txt, n, chave) => el.append(h('a', { href, 'aria-current': chave === atual ? 'page' : null }, h('span', {}, txt), n != null ? h('span', { class: 'n' }, n) : ''));
   it('#/', 'Visão geral', null, 'inicio');
+  el.append(h('div', { class: 'grupo', style: 'margin-top:20px' }, 'Catálogos'));
   for (const t of ORDEM) it('#/' + t, TIPOS[t].rotulo, db[t].length, t);
+  el.append(h('div', { class: 'grupo', style: 'margin-top:20px' }, 'Registro'));
   it('#/atividade', 'Atividade', null, 'atividade');
-  el.append(h('hr', { style: 'border:0;border-top:1px solid var(--line);width:100%' }),
-    h('button', { class: 'btn', onclick: async () => { await recarregar(); aviso('Atualizado.', 'ok'); } }, 'Atualizar dados'),
-    h('button', { class: 'btn', onclick: () => baixar(`shandoracraft-catalogos-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ npcs: db.npcs, missoes: db.missoes, itens: db.itens }, null, 2), 'application/json') }, 'Baixar tudo (JSON)'));
-  if (Store.teste) el.append(h('p', { class: 'muted', style: 'font-size:12px;margin:8px 4px' }, 'Modo de teste: os cadastros ficam só neste navegador. Para gravar na planilha, siga o LEIAME da pasta equipe.'));
+  const quando = sync.quando ? sync.quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  el.append(h('div', { class: 'pe' },
+    Store.teste ? h('span', { class: 'sync teste' }, 'Modo de teste: só neste navegador')
+      : h('span', { class: 'sync' + (sync.estado === 'erro' ? ' erro' : '') }, sync.estado === 'carregando' ? 'Sincronizando…' : sync.estado === 'erro' ? 'Sem conexão com a planilha' : `Planilha · ${quando}`),
+    h('button', { class: 'btn leve', onclick: () => recarregar(true) }, 'Atualizar dados'),
+    h('button', { class: 'btn leve', onclick: () => baixar(`shandoracraft-catalogos-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ npcs: db.npcs, missoes: db.missoes, itens: db.itens }, null, 2), 'application/json') }, 'Baixar tudo (JSON)'),
+    h('button', { class: 'btn leve', onclick: () => { localStorage.removeItem('sc-senha'); localStorage.removeItem('sc-cache'); location.reload(); } }, 'Sair'),
+    h('button', { class: 'btn leve', title: 'Trocar o nome', onclick: pedirNome }, 'Você: ' + autor())));
 }
+function pedirNome() {
+  const n = prompt('Seu nome (aparece na atividade do painel):', localStorage.getItem('sc-autor') || '');
+  if (n && n.trim()) { localStorage.setItem('sc-autor', n.trim().slice(0, 40)); lateral(atualLateral); }
+}
+async function recarregar(msg) {
+  try { await carregar(); rota(); if (msg) aviso('Dados atualizados.', 'ok'); } catch (er) { falhou(er); }
+}
+function falhou(er) { if (er.codigo === 'senha') return entrar(er.message); aviso(er.message, 'erro'); lateral(atualLateral); }
 
-async function recarregar() { await carregar(); rota(); }
-
-function ir(hash) { location.hash = hash; }
+/* ---------- navegação ---------- */
+const ir = (hash) => { location.hash = hash; };
 window.addEventListener('hashchange', () => {
-  if (sujo && !confirm('Há alterações não salvas. Sair mesmo assim?')) { history.back(); return; }
-  sujo = false; rota();
+  if (ignorar) { ignorar = false; return; }
+  if (sujo && !confirm('Há alterações não salvas. Sair mesmo assim?')) { ignorar = true; location.hash = hashAtual; return; }
+  sujo = false; hashAtual = location.hash; rota();
 });
 window.addEventListener('beforeunload', (ev) => { if (sujo) ev.preventDefault(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !sujo && !Store.teste) recarregar().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !sujo && !Store.teste && db.npcs && sync.quando && Date.now() - sync.quando > 60000) recarregar(); });
 
 function rota() {
   datalistAlvos();
   const p = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   const c = $('#conteudo'); c.replaceChildren(); window.scrollTo(0, 0);
-  if (!p[0]) return inicio(c);
+  if (!p[0] || !(TIPOS[p[0]] || ['atividade', 'busca'].includes(p[0]))) return inicio(c);
   if (p[0] === 'atividade') { lateral('atividade'); return atividade(c); }
   if (p[0] === 'busca') { lateral(''); return busca(c, p[1] || ''); }
-  if (!TIPOS[p[0]]) return inicio(c);
   lateral(p[0]);
   if (!p[1]) return lista(c, p[0]);
   if (p[1] === 'novo') return editor(c, p[0], null);
@@ -214,206 +230,220 @@ function rota() {
   if (!e) return c.append(h('p', { class: 'vazio' }, 'Este cadastro não existe (talvez tenha sido apagado). ', h('a', { href: '#/' + p[0] }, 'Voltar à lista')));
   editor(c, p[0], e);
 }
+function datalistAlvos() {
+  const dl = $('#dl-alvos') || document.body.appendChild(h('datalist', { id: 'dl-alvos' }));
+  dl.replaceChildren(...[...db.npcs, ...db.itens].map((x) => h('option', { value: semCor(x.nome) })));
+}
 
-/* ---------- visão geral ---------- */
-const EXEMPLOS = [
-  { nome: 'Pirata', tipo: 'Mob hostil', status: 'Implementado', nomeInterno: 'Pirata', skin: 'pirata', descricao: 'Aldeão parado com a aparência de um pirata (disfarce de jogador). Nível definido pelo LevelledMobs.' },
-  { nome: 'Capitão Pirata', tipo: 'Mob hostil', status: 'Implementado', nivel: 30, nomeInterno: 'CapitaoPirata', skin: 'capitaopirata', descricao: 'Mesma base do Pirata, com nível 30 fixo.' },
-  { nome: "M'loarth", tipo: 'Chefe', status: 'Implementado', nivel: 60, nomeInterno: 'Mloarth', descricao: 'Zumbi hostil disfarçado de aranha gigante, nível 60 fixo.', notas: 'Instalado em 12/12/2026, ainda não testado.' },
-];
+/* ---------- entrada ---------- */
+function entrar(msg) {
+  const c = $('#conteudo'); c.replaceChildren(); $('#lateral').replaceChildren(); $('.corpo').style.display = 'block';
+  const nome = h('input', { type: 'text', value: localStorage.getItem('sc-autor') || '', autocomplete: 'name', required: true, maxlength: 40 });
+  const senha = h('input', { type: 'password', autocomplete: 'current-password', required: true });
+  const err = h('div', { class: 'erro', role: 'alert' }, msg || '');
+  c.append(h('div', { class: 'login' },
+    h('span', { class: 'ico' }), h('h1', {}, 'Painel da equipe'),
+    h('p', { class: 'lead' }, 'Catálogos de NPCs, missões e itens do ShandoraCraft 2.'),
+    h('form', { onsubmit: async (ev) => {
+      ev.preventDefault(); err.textContent = '';
+      localStorage.setItem('sc-autor', nome.value.trim()); localStorage.setItem('sc-senha', senha.value);
+      await iniciar();
+    } }, h('div', { class: 'campo' }, h('label', {}, 'Seu nome'), nome), h('div', { class: 'campo' }, h('label', {}, 'Senha da equipe'), senha), err,
+    h('button', { class: 'btn prim', type: 'submit', style: 'height:38px' }, 'Entrar'))));
+  c.querySelector('.ico').innerHTML = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2z" fill="currentColor" fill-opacity=".25"/></svg>';
+  (nome.value ? senha : nome).focus();
+}
 
+/* ---------- visão geral, atividade e busca ---------- */
 function inicio(c) {
   lateral('inicio');
-  c.append(h('h1', {}, 'ShandoraCraft Panel'), h('p', { class: 'sub' }, 'Catálogos da equipe: o que cadastrar aqui vira a base do que o servidor vai ter.'));
-  const grade = h('div', { class: 'grade' });
-  for (const t of ORDEM) {
-    const cont = STATUS.map((s) => [s, db[t].filter((e) => e.status === s).length]);
-    const sem = db[t].filter((e) => !e.status).length;
-    grade.append(h('a', { class: 'card', href: '#/' + t, style: 'text-decoration:none;color:inherit;margin:0' },
-      h('div', { class: 'muted' }, TIPOS[t].rotulo), h('div', { class: 'num' }, db[t].length),
-      h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px;margin-top:8px' }, cont.filter(([, n]) => n).map(([s, n]) => h('span', { class: 'pil s-' + s.replace(/ /g, '-') }, `${n} ${s.toLowerCase()}`)), sem ? h('span', { class: 'pil' }, `${sem} sem situação`) : '')));
+  const tot = ORDEM.reduce((a, t) => a + db[t].length, 0);
+  c.append(h('h1', {}, 'Visão geral'), h('p', { class: 'lead' }, `${tot} cadastros nos três catálogos.`));
+  c.append(h('h2', { class: 'sec' }, 'Resumo'), h('div', { class: 'tabela' }, h('table', {},
+    h('thead', {}, h('tr', {}, h('th', {}, 'Catálogo'), STATUS.map((s) => h('th', { class: 'n' }, s)), h('th', { class: 'n' }, 'Total'))),
+    h('tbody', {}, ORDEM.map((t) => h('tr', {}, h('td', {}, h('a', { class: 'nome', href: '#/' + t }, TIPOS[t].rotulo)),
+      STATUS.map((s) => { const n = db[t].filter((e) => e.status === s).length; return h('td', { class: 'n' + (n ? '' : ' zero') }, n || '·'); }),
+      h('td', { class: 'n' }, db[t].length)))))));
+  if (!tot) c.append(h('p', { class: 'vazio' }, 'Nenhum cadastro ainda. Abra um catálogo ao lado e crie o primeiro.'));
+  const av = todosAvisos(), ord = { erro: 0, aviso: 1, info: 2 };
+  av.sort((a, b) => ord[a.n] - ord[b.n]);
+  const graves = av.filter((a) => a.n !== 'info'), obs = av.filter((a) => a.n === 'info');
+  const linhas = (l) => h('ul', { class: 'atencao' }, l.map((a) => h('li', { class: a.n }, h('span', { class: 'm' }, MARCA[a.n]), h('span', {}, h('a', { class: 'nome', href: `#/${a.t}/${a.e.id}` }, semCor(a.e.nome)), h('span', { class: 'muted' }, ` · ${TIPOS[a.t].singular}: `), a.m))));
+  c.append(h('h2', { class: 'sec' }, 'Pontos de atenção'));
+  c.append(graves.length ? linhas(graves.slice(0, 50)) : h('p', { class: 'muted' }, 'Nenhum erro ou aviso nos cadastros.'));
+  if (obs.length) {
+    const caixa = h('div'), btn = h('button', { class: 'btn leve', style: 'margin-top:10px', onclick: () => { if (caixa.firstChild) { caixa.replaceChildren(); btn.textContent = `Mostrar ${obs.length} observações`; } else { caixa.append(linhas(obs.slice(0, 80))); btn.textContent = 'Ocultar observações'; } } }, `Mostrar ${obs.length} observações`);
+    c.append(btn, caixa);
   }
-  c.append(grade);
-  if (!ORDEM.some((t) => db[t].length)) {
-    c.append(h('div', { class: 'card' }, h('p', { style: 'margin-top:0' }, 'Nada cadastrado ainda. Comece pelos mobs que já existem no servidor (Pirata, Capitão Pirata e M\'loarth) ou crie o primeiro cadastro nos catálogos ao lado.'),
-      h('button', { class: 'btn prim', onclick: async (ev) => { ev.target.disabled = true; try { for (const m of EXEMPLOS) await Store.criar('npcs', limpar('npcs', m).data); await recarregar(); aviso('Mobs cadastrados.', 'ok'); } catch (er) { aviso(er.message, 'erro'); ev.target.disabled = false; } } }, 'Cadastrar os 3 mobs existentes')));
-  }
-  const av = todosAvisos();
-  c.append(h('h2', {}, 'Pontos de atenção'));
-  if (!av.length) c.append(h('p', { class: 'muted' }, 'Nenhum problema encontrado nos cadastros.'));
-  else {
-    const ord = { erro: 0, aviso: 1, info: 2 };
-    av.sort((a, b) => ord[a.n] - ord[b.n]);
-    const cont = { erro: 0, aviso: 0, info: 0 }; av.forEach((a) => cont[a.n]++);
-    c.append(h('p', { class: 'muted' }, `${cont.erro} erros, ${cont.aviso} avisos, ${cont.info} observações.`),
-      h('ul', { class: 'av card' }, av.slice(0, 40).map((a) => h('li', { class: a.n }, h('a', { href: `#/${a.t}/${a.e.id}` }, semCor(a.e.nome)), ` (${TIPOS[a.t].singular}): ${a.m}`))),
-      av.length > 40 ? h('p', { class: 'muted' }, `E mais ${av.length - 40}. Abra cada cadastro para ver todos os avisos.`) : '');
-  }
-  c.append(h('h2', {}, 'Atividade recente'), tabelaAtividade(db.historico.slice(0, 8)));
+  c.append(h('h2', { class: 'sec' }, 'Atividade recente'), tabelaAtividade(db.historico.slice(0, 8)));
 }
-
-/* ---------- atividade e busca ---------- */
 function tabelaAtividade(l) {
   if (!l.length) return h('p', { class: 'muted' }, 'Nada ainda.');
-  return h('table', {}, h('tbody', {}, l.map((a) => h('tr', {}, h('td', { class: 'mono muted' }, fmtData(a.quando)), h('td', {}, a.autor), h('td', {}, a.acao),
-    h('td', {}, TIPOS[a.tipo] ? TIPOS[a.tipo].singular : a.tipo), h('td', {}, porId(a.tipo, a.id) ? h('a', { href: `#/${a.tipo}/${a.id}` }, semCor(a.nome)) : semCor(a.nome))))));
+  return h('div', { class: 'tabela' }, h('table', {}, h('tbody', {}, l.map((a) => h('tr', {}, h('td', { class: 'mono muted' }, fmtData(a.quando)), h('td', {}, a.autor), h('td', {}, a.acao),
+    h('td', { class: 'muted' }, TIPOS[a.tipo] ? TIPOS[a.tipo].singular : a.tipo), h('td', {}, porId(a.tipo, a.id) ? h('a', { class: 'nome', href: `#/${a.tipo}/${a.id}` }, semCor(a.nome)) : semCor(a.nome)))))));
 }
-function atividade(c) { c.append(h('h1', {}, 'Atividade'), h('p', { class: 'sub' }, 'Quem criou, editou ou apagou o quê (últimos 100).'), tabelaAtividade(db.historico)); }
-
+function atividade(c) { c.append(h('h1', {}, 'Atividade'), h('p', { class: 'lead' }, 'Quem criou, editou ou apagou o quê (últimos 100).'), h('div', { style: 'margin-top:18px' }, tabelaAtividade(db.historico))); }
 function busca(c, q) {
   const k = q.trim() ? slug(q) : '';
-  c.append(h('h1', {}, `Busca: ${q}`));
+  c.append(h('h1', {}, 'Busca'), h('p', { class: 'lead' }, `“${q}”`));
   const achados = ORDEM.flatMap((t) => db[t].filter((e) => k && slug([e.nome, e.descricao, e.resumo, e.lore, e.notas, e.nomeInterno, e.idInterno, e.material].join(' ')).includes(k)).map((e) => ({ t, e })));
   if (!achados.length) return c.append(h('p', { class: 'vazio' }, 'Nada encontrado.'));
-  c.append(h('table', {}, h('tbody', {}, achados.map(({ t, e }) => h('tr', {}, h('td', { class: 'muted' }, TIPOS[t].singular), h('td', {}, link(t, e)), h('td', {}, pilulaStatus(e.status)))))));
+  c.append(h('div', { class: 'tabela', style: 'margin-top:18px' }, h('table', {}, h('tbody', {}, achados.map(({ t, e }) => h('tr', {}, h('td', { class: 'muted' }, TIPOS[t].singular), h('td', {}, link(t, e)), h('td', {}, status(e.status))))))));
 }
 
 /* ---------- lista ---------- */
 const COLUNAS = {
-  npcs: [['Nome', (e) => link('npcs', e), (e) => e.nome], ['Tipo', (e) => e.tipo], ['Nível', (e) => e.nivel, (e) => e.nivel || 0], ['Ilha', (e) => e.ilha ? rotIlha(e.ilha) : '', (e) => e.ilha || 0], ['Situação', (e) => pilulaStatus(e.status), (e) => STATUS.indexOf(e.status)]],
-  missoes: [['Nome', (e) => link('missoes', e), (e) => e.nome], ['Tipo', (e) => e.tipo], ['Nível', (e) => e.nivelMin, (e) => e.nivelMin || 0], ['Entregue por', (e) => nomeDe('npcs', e.npcInicio) || '', (e) => nomeDe('npcs', e.npcInicio) || ''], ['Ilha', (e) => e.ilha ? rotIlha(e.ilha) : '', (e) => e.ilha || 0], ['Situação', (e) => pilulaStatus(e.status), (e) => STATUS.indexOf(e.status)]],
-  itens: [['Nome', (e) => link('itens', e), (e) => e.nome], ['Tipo', (e) => e.tipo], ['Raridade', (e) => e.raridade], ['Nível', (e) => e.nivelMin, (e) => e.nivelMin || 0], ['Situação', (e) => pilulaStatus(e.status), (e) => STATUS.indexOf(e.status)]],
+  npcs: [['Nome', (e) => link('npcs', e), (e) => semCor(e.nome)], ['Tipo', (e) => e.tipo], ['Nível', faixa, (e) => e.nivel || 0, 'n'], ['Ilha', (e) => (e.ilha ? rotIlha(e.ilha) : ''), (e) => e.ilha || 0], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
+  missoes: [['Nome', (e) => link('missoes', e), (e) => semCor(e.nome)], ['Tipo', (e) => e.tipo], ['Nível', (e) => e.nivelMin || '', (e) => e.nivelMin || 0, 'n'], ['Entregue por', (e) => semCor(nomeDe('npcs', e.npcInicio) || ''), (e) => semCor(nomeDe('npcs', e.npcInicio) || '')], ['Ilha', (e) => (e.ilha ? rotIlha(e.ilha) : ''), (e) => e.ilha || 0], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
+  itens: [['Nome', (e) => link('itens', e), (e) => semCor(e.nome)], ['Tipo', (e) => e.tipo], ['Raridade', (e) => e.raridade], ['Base', (e) => e.material || '', (e) => e.material || ''], ['Nível', (e) => e.nivelMin || '', (e) => e.nivelMin || 0, 'n'], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
 };
-const filtros = {}; // lembra busca, filtros e ordem de cada catálogo ao voltar para a lista
+const filtros = {};
 
 function lista(c, tipo) {
   const f = filtros[tipo] = filtros[tipo] || { q: '', tipo: '', status: '', ilha: '', so: false, col: 0, inv: false };
   const T = TIPOS[tipo], cols = COLUNAS[tipo];
-  c.append(h('h1', {}, T.rotulo));
-  const corpo = h('tbody'), cont = h('span', { class: 'muted' }), ths = h('tr');
+  c.append(h('h1', {}, T.rotulo), h('p', { class: 'lead' }, `${db[tipo].length} cadastros`));
+  const corpo = h('tbody'), cont = h('span', { class: 'muted' }), cab = h('tr');
+  let atual = [];
   const desenha = () => {
     const k = f.q.trim() ? slug(f.q) : '';
-    let l = db[tipo].filter((e) => (!k || slug([e.nome, e.descricao, e.resumo, e.lore, e.notas, e.nomeInterno].join(' ')).includes(k)) && (!f.tipo || e.tipo === f.tipo) && (!f.status || e.status === f.status) && (!f.ilha || String(e.ilha) === f.ilha) && (!f.so || avisos(tipo, e).some((a) => !a.fraco && a.n !== 'info')));
-    const [, , chave] = cols[f.col]; const val = chave || ((e) => String(cols[f.col][1](e) || ''));
-    l = l.slice().sort((a, b) => { const x = val(a), y = val(b); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR')) * (f.inv ? -1 : 1); });
-    corpo.replaceChildren(...l.map((e) => h('tr', {}, cols.map(([, fn]) => h('td', {}, fn(e))))));
-    cont.textContent = `${l.length} de ${db[tipo].length}`;
-    ths.replaceChildren(...cols.map(([r], i) => h('th', { onclick: () => { f.inv = f.col === i ? !f.inv : false; f.col = i; desenha(); }, 'aria-sort': f.col === i ? (f.inv ? 'descending' : 'ascending') : null }, r + (f.col === i ? (f.inv ? ' ▼' : ' ▲') : ''))));
-    return l;
+    atual = db[tipo].filter((e) => (!k || slug([e.nome, e.descricao, e.resumo, e.lore, e.notas, e.nomeInterno, e.material].join(' ')).includes(k)) && (!f.tipo || e.tipo === f.tipo) && (!f.status || e.status === f.status) && (!f.ilha || String(e.ilha) === f.ilha) && (!f.so || avisos(tipo, e).some((a) => !a.fraco && a.n !== 'info')));
+    const chave = cols[f.col][2] || ((e) => String(cols[f.col][1](e) || ''));
+    atual.sort((a, b) => { const x = chave(a), y = chave(b); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR')) * (f.inv ? -1 : 1); });
+    corpo.replaceChildren(...atual.map((e) => h('tr', {}, cols.map(([, fn, , cls]) => h('td', { class: cls || '' }, fn(e))))));
+    cont.textContent = atual.length === db[tipo].length ? '' : `${atual.length} de ${db[tipo].length}`;
+    cab.replaceChildren(...cols.map(([r, , , cls], i) => h('th', { class: 'ord ' + (cls || ''), 'aria-sort': f.col === i ? (f.inv ? 'descending' : 'ascending') : null, onclick: () => { f.inv = f.col === i ? !f.inv : false; f.col = i; desenha(); } }, r + (f.col === i ? (f.inv ? ' ↓' : ' ↑') : ''))));
   };
-  const tiposOpc = T.campos.find((x) => x.k === 'tipo').opts;
+  const opcoes = (rot, k, opts, rotulos) => h('select', { 'aria-label': rot, onchange: (ev) => { f[k] = ev.target.value; desenha(); } }, h('option', { value: '' }, rot), opts.map((o, i) => h('option', { value: o, selected: String(f[k]) === String(o) }, rotulos ? rotulos[i] : o)));
   const ilhasUsadas = [...new Set(db[tipo].map((e) => e.ilha).filter(Boolean))].sort((a, b) => a - b);
-  const sel = (rot, k, opts, rotulos) => h('select', { 'aria-label': rot, onchange: (ev) => { f[k] = ev.target.value; desenha(); } }, h('option', { value: '' }, rot), opts.map((o, i) => h('option', { value: o, selected: String(f[k]) === String(o) }, rotulos ? rotulos[i] : o)));
-  let ultima = [];
-  c.append(h('div', { class: 'barra' },
-    h('input', { type: 'search', placeholder: 'Filtrar por nome ou texto…', value: f.q, 'aria-label': 'Filtrar', oninput: (ev) => { f.q = ev.target.value; ultima = desenha(); } }),
-    sel('Todos os tipos', 'tipo', tiposOpc), sel('Toda situação', 'status', STATUS),
-    tipo !== 'itens' ? sel('Todas as ilhas', 'ilha', ilhasUsadas, ilhasUsadas.map(rotIlha)) : '',
-    h('label', {}, h('input', { type: 'checkbox', checked: f.so, onchange: (ev) => { f.so = ev.target.checked; desenha(); } }), ' só com avisos'),
+  c.append(h('div', { class: 'ferr' },
+    h('input', { type: 'search', placeholder: 'Filtrar por nome ou texto', value: f.q, 'aria-label': 'Filtrar', oninput: (ev) => { f.q = ev.target.value; desenha(); } }),
+    opcoes('Todos os tipos', 'tipo', T.campos.find((x) => x.k === 'tipo').opts), opcoes('Toda situação', 'status', STATUS),
+    tipo !== 'itens' && ilhasUsadas.length ? opcoes('Todas as ilhas', 'ilha', ilhasUsadas, ilhasUsadas.map(rotIlha)) : '',
+    h('label', {}, h('input', { type: 'checkbox', checked: f.so, onchange: (ev) => { f.so = ev.target.checked; desenha(); } }), 'só com avisos'),
     cont, h('span', { class: 'esp' }),
-    h('button', { class: 'btn', onclick: () => { const l = desenha(); baixar(`${tipo}.csv`, '﻿' + [cols.map(([r]) => r), ...l.map((e) => cols.map(([, fn, ch]) => ch ? ch(e) : (typeof fn(e) === 'object' ? e.nome : fn(e))))].map((r) => r.map(csvCel).join(',')).join('\n'), 'text/csv'); } }, 'Baixar CSV'),
-    h('a', { class: 'btn prim', href: `#/${tipo}/novo`, style: 'text-decoration:none' }, '+ ' + T.novo)));
-  ultima = desenha();
-  c.append(db[tipo].length ? h('table', {}, h('thead', {}, ths), corpo) : h('p', { class: 'vazio' }, `Nenhum cadastro ainda. Clique em "${T.novo}" para começar.`));
+    h('button', { class: 'btn', onclick: () => baixar(`${tipo}.csv`, '﻿' + [cols.map(([r]) => r), ...atual.map((e) => cols.map(([, fn, ch]) => (ch ? ch(e) : (typeof fn(e) === 'object' ? semCor(e.nome) : fn(e)))))].map((r) => r.map(csvCel).join(',')).join('\n'), 'text/csv') }, 'Baixar CSV'),
+    h('a', { class: 'btn prim', href: `#/${tipo}/novo` }, '+ ' + T.novo)));
+  desenha();
+  c.append(db[tipo].length ? h('div', { class: 'tabela' }, h('table', {}, h('thead', {}, cab), corpo)) : h('p', { class: 'vazio' }, `Nenhum cadastro ainda. Use "${T.novo}" para começar.`));
 }
 
 /* ---------- editor ---------- */
 function editor(c, tipo, existente) {
   const T = TIPOS[tipo];
-  let e = existente ? JSON.parse(JSON.stringify(existente)) : (rascunho && rascunho.tipo === tipo ? rascunho.e : {});
+  const e = existente ? clone(existente) : (rascunho && rascunho.tipo === tipo ? rascunho.e : {});
   if (!existente) rascunho = null;
   if (!existente && !e.status) e.status = 'Rascunho';
   const titulo = h('h1', {}, existente ? semCor(existente.nome) : T.novo);
-  const form = h('div', { class: 'form' }), lado = h('div'), btnSalvar = h('button', { class: 'btn prim' }, 'Salvar');
-  const marca = () => { sujo = true; };
+  const form = h('div'), lado = h('aside', { class: 'lado' });
+  const btnSalvar = h('button', { class: 'btn prim', disabled: !!existente }, 'Salvar'), marcaSujo = h('span', { class: 'sujo', hidden: true }, 'Alterações não salvas');
+  const muda = () => { sujo = true; btnSalvar.disabled = false; marcaSujo.hidden = false; atualizaLado(); };
 
-  const ctl = (ch, obj, onMuda) => {
-    const val = obj[ch.k];
-    const muda = (v, redesenha) => { obj[ch.k] = v; marca(); if (redesenha) onMuda(); atualizaLado(); };
-    if (ch.t === 'text') return h('input', { type: 'text', value: val || '', maxlength: ch.max, list: ch.dica ? 'dl-alvos' : null, oninput: (ev) => { muda(ev.target.value); if (ch.k === 'nome' && !existente) titulo.textContent = semCor(ev.target.value) || T.novo; } });
-    if (ch.t === 'area') return h('textarea', { maxlength: ch.max || 4000, oninput: (ev) => muda(ev.target.value) }, val || '');
-    if (ch.t === 'num') return h('input', { type: 'number', value: val ?? '', min: ch.min, max: ch.max, step: ch.int ? 1 : 'any', oninput: (ev) => muda(ev.target.value === '' ? null : Number(ev.target.value)) });
-    if (ch.t === 'bool') return h('label', {}, h('input', { type: 'checkbox', checked: !!val, onchange: (ev) => muda(ev.target.checked) }), ' Sim');
-    if (ch.t === 'sel') return h('select', { onchange: (ev) => muda(ev.target.value, ch.k === 'tipo') }, h('option', { value: '' }, '—'), ch.opts.map((o) => h('option', { value: o, selected: o === val }, o)));
-    if (ch.t === 'ilha') return h('select', { onchange: (ev) => muda(ev.target.value ? Number(ev.target.value) : null) }, h('option', { value: '' }, '—'),
+  const ctl = (ch, obj, redesenha) => {
+    const val = obj[ch.k], set = (v, re) => { obj[ch.k] = v; muda(); if (re) redesenha(); };
+    if (ch.t === 'text') return h('input', { type: 'text', value: val || '', maxlength: ch.max, list: ch.dica ? 'dl-alvos' : null, oninput: (ev) => { set(ev.target.value); if (ch.k === 'nome' && !existente) titulo.textContent = semCor(ev.target.value) || T.novo; } });
+    if (ch.t === 'area') return h('textarea', { maxlength: ch.max || 4000, oninput: (ev) => set(ev.target.value) }, val || '');
+    if (ch.t === 'num') return h('input', { type: 'number', value: val ?? '', min: ch.min, max: ch.max, step: ch.int ? 1 : 'any', oninput: (ev) => set(ev.target.value === '' ? null : Number(ev.target.value)) });
+    if (ch.t === 'bool') return h('label', { class: 'sim' }, h('input', { type: 'checkbox', checked: !!val, onchange: (ev) => set(ev.target.checked) }), 'Sim');
+    if (ch.t === 'sel') return h('select', { onchange: (ev) => set(ev.target.value, ch.k === 'tipo') }, h('option', { value: '' }, '—'), ch.opts.map((o) => h('option', { value: o, selected: o === val }, o)));
+    if (ch.t === 'ilha') return h('select', { onchange: (ev) => set(ev.target.value ? Number(ev.target.value) : null) }, h('option', { value: '' }, '—'),
       (ilhas.length ? ilhas : Array.from({ length: 151 }, (_, i) => ({ n: i + 1 }))).map((i) => h('option', { value: i.n, selected: i.n === val }, i.id ? `${i.n} · ${i.id} · ${i.tam}${i.esp ? ' · ' + i.esp : ''}` : i.n)));
     if (ch.t === 'ref') {
-      const opts = db[ch.ref].slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-      return h('select', { onchange: (ev) => muda(ev.target.value) }, h('option', { value: '' }, '—'),
+      const opts = db[ch.ref].slice().sort((a, b) => semCor(a.nome).localeCompare(semCor(b.nome), 'pt-BR'));
+      return h('select', { onchange: (ev) => set(ev.target.value) }, h('option', { value: '' }, '—'),
         val && !porId(ch.ref, val) ? h('option', { value: val, selected: true }, `⚠ ${val} (não existe)`) : '',
         opts.map((o) => h('option', { value: o.id, selected: o.id === val }, semCor(o.nome) + (o.tipo ? ` · ${o.tipo}` : ''))));
     }
   };
-
   const campoLista = (ch) => {
     const caixa = h('div', { class: 'linhas' });
     const desenha = () => {
       e[ch.k] = e[ch.k] || [];
       caixa.replaceChildren(...e[ch.k].map((r, i) => h('div', { class: 'linha' },
-        ch.f.map((sf) => h('div', { style: sf.t === 'num' ? 'flex:.6' : '' }, h('small', {}, sf.l), ctl(sf, r, () => {}))),
-        h('button', { class: 'btn', title: 'Remover', 'aria-label': 'Remover linha', onclick: () => { e[ch.k].splice(i, 1); marca(); desenha(); atualizaLado(); } }, '✕'))),
-        h('div', {}, h('button', { class: 'btn', onclick: () => { e[ch.k].push({}); marca(); desenha(); } }, '+ Adicionar')));
+        ch.f.map((sf) => h('div', { class: sf.t === 'num' ? 'p' : '' }, h('small', {}, sf.l), ctl(sf, r, () => {}))),
+        h('button', { class: 'btn', type: 'button', title: 'Remover linha', 'aria-label': 'Remover linha', onclick: () => { e[ch.k].splice(i, 1); muda(); desenha(); } }, '✕'))),
+        h('div', {}, h('button', { class: 'btn', type: 'button', onclick: () => { e[ch.k].push({}); muda(); desenha(); } }, '+ Adicionar')));
     };
     desenha(); return caixa;
   };
-
   const desenhaForm = () => {
     form.replaceChildren();
-    for (const ch of T.campos) {
-      if (ch.se && !ch.se(e)) continue;
-      const largo = ch.t === 'area' || ch.t === 'list' || ch.k === 'nome';
-      form.append(h('div', { class: 'campo' + (largo ? ' largo' : '') + (ch.curto ? ' curto' : '') },
-        ch.t === 'list' ? h('span', { class: 'rot' }, ch.l) : h('label', {}, ch.l + (ch.req ? ' *' : '')),
-        ch.t === 'list' ? campoLista(ch) : ctl(ch, e, desenhaForm), ch.hint ? h('span', { class: 'dica' }, ch.hint) : ''));
+    const grupos = new Map(); // agrupa pelos nomes, na ordem em que aparecem, mesmo que os campos estejam espalhados no esquema
+    for (const ch of T.campos) { if (ch.se && !ch.se(e)) continue; if (!grupos.has(ch.g)) grupos.set(ch.g, []); grupos.get(ch.g).push(ch); }
+    for (const [grupo, lista] of grupos) {
+      const campos = h('div', { class: 'campos' });
+      form.append(h('h3', { class: 'sec', style: form.firstChild ? '' : 'margin-top:0' }, grupo), campos);
+      for (const ch of lista) {
+        const largo = ch.t === 'area' || ch.t === 'list' || ch.k === 'nome' || ch.k === 'ilha';
+        campos.append(h('div', { class: 'campo' + (largo ? ' largo' : '') + (ch.curto ? ' curto' : '') },
+          ch.t === 'list' ? h('span', { class: 'rot' }, ch.l) : h('label', {}, ch.l + (ch.req ? ' *' : '')),
+          ch.t === 'list' ? campoLista(ch) : ctl(ch, e, desenhaForm), ch.hint ? h('span', { class: 'dica' }, ch.hint) : ''));
+      }
     }
   };
-
   const atualizaLado = () => {
     lado.replaceChildren();
     const limpo = limpar(tipo, e).data; limpo.id = e.id;
     const A = avisos(tipo, limpo);
-    lado.append(h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, 'Avisos'), A.length ? h('ul', { class: 'av' }, A.map((a) => h('li', { class: a.n }, a.m))) : h('p', { class: 'muted', style: 'margin:0' }, 'Tudo certo.')));
+    lado.append(h('section', {}, h('h4', {}, 'Avisos'), A.length ? h('ul', { class: 'atencao' }, A.map((a) => h('li', { class: a.n }, h('span', { class: 'm' }, MARCA[a.n]), h('span', {}, a.m)))) : h('p', { class: 'muted', style: 'margin:0' }, 'Nada a avisar.')));
     if (tipo === 'itens') {
-      const cor = COR_RARIDADE[e.raridade] || '#fff';
-      lado.append(h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, 'Prévia no jogo'),
-        h('div', { class: 'pre' }, h('span', { class: 't' }, mc(e.nome || 'Sem nome', cor)), mc(e.lore || '', '#aaa'),
-          e.nivelMin ? h('div', { style: 'color:#f55' }, `Nível ${e.nivelMin}`) : '', (limpo.atributos || []).map((a) => h('div', { style: 'color:#5f5' }, `${a.nome}: ${a.valor}`)))));
+      lado.append(h('section', {}, h('h4', {}, 'Prévia no jogo'), h('div', { class: 'tip' }, h('span', { class: 't' }, mc(e.nome || 'Sem nome', COR_RARIDADE[e.raridade] || '#fff')), mc(e.lore || '', '#aaa'))));
     }
     if (existente) {
       const u = usos(tipo, existente);
-      lado.append(h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, 'Onde aparece'), u.length ? h('ul', { class: 'l' }, u.map((x) => h('li', {}, h('a', { href: `#/${x.tipo}/${x.e.id}` }, semCor(x.e.nome)), ` ${x.como}`))) : h('p', { class: 'muted', style: 'margin:0' }, 'Nenhum outro cadastro usa este.')));
-      lado.append(h('div', { class: 'card muted', style: 'font-size:12px' }, `ID: ${existente.id}`, h('br'), `Criado em ${fmtData(existente.criadoEm)}`, h('br'), `Última edição: ${fmtData(existente.atualizadoEm)} por ${existente.atualizadoPor}`, h('br'), `Revisão ${existente.rev}`));
+      lado.append(h('section', {}, h('h4', {}, 'Onde aparece'), u.length ? h('ul', { class: 'l' }, u.map((x) => h('li', {}, h('a', { class: 'nome', href: `#/${x.tipo}/${x.e.id}` }, semCor(x.e.nome)), h('span', { class: 'muted' }, ` ${x.como}`)))) : h('p', { class: 'muted', style: 'margin:0' }, 'Nenhum outro cadastro usa este.')));
+      lado.append(h('section', { class: 'reg' }, h('h4', {}, 'Registro'), `ID ${existente.id}`, h('br'), `Criado em ${fmtData(existente.criadoEm)}`, h('br'), `Editado em ${fmtData(existente.atualizadoEm)} por ${existente.atualizadoPor || '—'}`, h('br'), `Revisão ${existente.rev}`));
     }
-    if (e.ilha) lado.append(h('a', { class: 'btn', href: `../#ilha-${e.ilha}`, style: 'text-decoration:none;display:block;text-align:center' }, 'Ver a ilha no mapa'));
+    if (e.ilha) lado.append(h('a', { class: 'btn', href: `../#ilha-${e.ilha}`, style: 'width:100%' }, 'Ver a ilha no mapa'));
   };
-
-  btnSalvar.onclick = async () => {
+  const salvar = async () => {
+    if (btnSalvar.disabled) return;
     const { data, erros } = limpar(tipo, e);
     if (erros.length) return aviso(erros.join(' '), 'erro');
-    btnSalvar.disabled = true;
+    btnSalvar.disabled = true; btnSalvar.textContent = 'Salvando…';
     try {
       const salvo = existente ? await Store.editar(tipo, { ...data, id: existente.id, rev: existente.rev }) : await Store.criar(tipo, data);
-      sujo = false; await carregar(); aviso('Salvo.', 'ok'); ir(`#/${tipo}/${salvo.id}`); rota();
-    } catch (er) { aviso(er.message, 'erro'); btnSalvar.disabled = false; }
+      const i = db[tipo].findIndex((x) => x.id === salvo.id);
+      if (i >= 0) db[tipo][i] = salvo; else db[tipo].push(salvo);
+      db[tipo].sort((a, b) => semCor(a.nome).localeCompare(semCor(b.nome), 'pt-BR'));
+      registrar(existente ? 'editou' : 'criou', tipo, salvo); guardaCache();
+      sujo = false; aviso('Salvo.', 'ok');
+      if (location.hash === `#/${tipo}/${salvo.id}`) rota(); else { hashAtual = `#/${tipo}/${salvo.id}`; ir(hashAtual); }
+    } catch (er) {
+      btnSalvar.disabled = false; btnSalvar.textContent = 'Salvar';
+      if (er.codigo === 'senha') { sujo = false; return entrar(er.message); }
+      aviso(er.message, 'erro');
+    }
   };
+  btnSalvar.onclick = salvar;
+  document.onkeydown = (ev) => { if ((ev.ctrlKey || ev.metaKey) && ev.key === 's' && $('.barra')) { ev.preventDefault(); salvar(); } };
 
   desenhaForm(); atualizaLado();
-  c.append(h('p', { class: 'muted', style: 'margin:0' }, h('a', { href: '#/' + tipo }, '← ' + T.rotulo)), titulo, existente ? pilulaStatus(existente.status) : '',
-    h('div', { class: 'dois', style: 'margin-top:14px' }, h('div', {}, form,
-      h('div', { class: 'acoes' }, btnSalvar, h('a', { class: 'btn', href: '#/' + tipo, style: 'text-decoration:none' }, 'Cancelar'),
-        existente ? h('button', { class: 'btn', onclick: () => { rascunho = { tipo, e: { ...JSON.parse(JSON.stringify(e)), nome: e.nome + ' (cópia)', id: undefined, status: 'Rascunho' } }; sujo = false; ir(`#/${tipo}/novo`); } }, 'Duplicar') : '',
-        existente ? h('button', { class: 'btn perigo', style: 'margin-left:auto', onclick: async () => {
-          const u = usos(tipo, existente);
-          if (!confirm(`Apagar "${semCor(existente.nome)}"?` + (u.length ? `\n\nAtenção: ${u.length} cadastro(s) usam este e ficarão com referência quebrada.` : ''))) return;
-          try { await Store.apagar(tipo, existente.id); sujo = false; await carregar(); aviso('Apagado.', 'ok'); ir('#/' + tipo); rota(); } catch (er) { aviso(er.message, 'erro'); }
-        } }, 'Apagar') : '')), lado));
+  c.append(h('div', { class: 'topo-ed' }, h('a', { class: 'volta', href: '#/' + tipo }, '← ' + T.rotulo), titulo, existente ? status(existente.status) : ''),
+    h('div', { class: 'editor' }, form, lado),
+    h('div', { class: 'barra' }, btnSalvar, h('a', { class: 'btn', href: '#/' + tipo }, existente ? 'Fechar' : 'Cancelar'), marcaSujo, h('span', { class: 'esp' }),
+      existente ? h('button', { class: 'btn', onclick: () => { rascunho = { tipo, e: { ...clone(e), nome: e.nome + ' (cópia)', id: undefined, status: 'Rascunho' } }; sujo = false; ir(`#/${tipo}/novo`); } }, 'Duplicar') : '',
+      existente ? h('button', { class: 'btn perigo', onclick: async () => {
+        const u = usos(tipo, existente);
+        if (!confirm(`Apagar "${semCor(existente.nome)}"?` + (u.length ? `\n\nAtenção: ${u.length} cadastro(s) usam este e ficarão com referência quebrada.` : ''))) return;
+        try { await Store.apagar(tipo, existente.id); db[tipo] = db[tipo].filter((x) => x.id !== existente.id); registrar('apagou', tipo, existente); guardaCache(); sujo = false; aviso('Apagado.', 'ok'); ir('#/' + tipo); } catch (er) { if (er.codigo === 'senha') return entrar(er.message); aviso(er.message, 'erro'); }
+      } }, 'Apagar') : ''));
 }
 
-/* ---------- início ---------- */
-function mudarAutor() {
-  const n = prompt('Seu nome (aparece na atividade do painel):', localStorage.getItem('sc-autor') || '');
-  if (n && n.trim()) localStorage.setItem('sc-autor', n.trim().slice(0, 40));
-  $('#autor').textContent = '👤 ' + autor();
+/* ---------- início: mostra o que já tinha guardado e atualiza pela planilha ---------- */
+async function iniciar() {
+  $('.corpo').style.display = '';
+  if (!Store.teste && !localStorage.getItem('sc-senha')) return entrar();
+  if (!localStorage.getItem('sc-autor')) localStorage.setItem('sc-autor', prompt('Seu nome (aparece na atividade do painel):') || 'desconhecido');
+  const cache = Store.teste ? null : localStorage.getItem('sc-cache');
+  if (cache) { try { db = { ...db, ...JSON.parse(cache) }; rota(); } catch { /* cache ruim: ignora */ } } else $('#conteudo').textContent = 'Carregando cadastros da planilha…';
+  try { await carregar(); } catch (er) {
+    if (er.codigo === 'senha') return entrar(er.message);
+    if (!cache) $('#conteudo').replaceChildren(h('p', { class: 'vazio' }, 'Não consegui carregar os dados da planilha: ' + er.message + ' ', h('button', { class: 'btn', onclick: () => location.reload() }, 'Tentar de novo')));
+    else aviso('Sem conexão com a planilha. Mostrando a última cópia guardada: ' + er.message, 'erro');
+    return;
+  }
+  hashAtual = location.hash; rota();
 }
-function datalistAlvos() {
-  const dl = $('#dl-alvos') || document.body.appendChild(h('datalist', { id: 'dl-alvos' }));
-  dl.replaceChildren(...[...db.npcs, ...db.itens].map((x) => h('option', { value: semCor(x.nome) })));
-}
-(async function () {
-  $('#autor').onclick = mudarAutor;
-  if (!localStorage.getItem('sc-autor')) mudarAutor(); else $('#autor').textContent = '👤 ' + autor();
-  $('#busca').addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.value.trim()) ir('#/busca/' + encodeURIComponent(ev.target.value.trim())); });
-  $('#conteudo').textContent = 'Carregando…';
-  try { await carregar(); } catch (er) { $('#conteudo').replaceChildren(h('p', { class: 'vazio' }, 'Não consegui carregar os dados: ' + er.message, h('br'), h('button', { class: 'btn', onclick: () => location.reload() }, 'Tentar de novo'))); return; }
-  rota();
-})();
+$('#formBusca').addEventListener('submit', (ev) => { ev.preventDefault(); const q = $('#busca').value.trim(); if (q) ir('#/busca/' + encodeURIComponent(q)); });
+iniciar();
