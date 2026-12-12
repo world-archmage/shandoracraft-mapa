@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa das ilhas</title>
+<meta name="claude:search" content="Mapa interativo de um mundo de Minecraft em arquipélago, com 151 ilhas numeradas. Dá para arrastar, dar zoom, buscar uma ilha pelo número ou ID, filtrar por tamanho e clicar para ver a foto de cima e os dados. Visual de carta náutica escura, parecido com um mapa de mundo do Dynmap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Carta náutica escura: mar fundo, painel azul-tinta, ouro para ilhas grandes, espuma para médias. Mapa à esquerda, ficha da ilha à direita. */
+:root{
+  --bg:#0a1426; --panel:#0f1d36; --line:#223559; --ink:#e9eff9; --muted:#93a6c6;
+  --gold:#f2c14e; --foam:#7fd6ee; --chalk:#f4f7fb;
+  --display:"Cormorant Garamond",Georgia,serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--body);display:flex;flex-direction:column;overflow:hidden}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{margin:0;font:700 24px/1 var(--display);letter-spacing:.01em;text-wrap:balance}
+.search{position:relative;flex:1 1 220px;max-width:340px}
+.search input{width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg)}
+.search input::placeholder{color:var(--muted)}
+.results{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:6px;max-height:280px;overflow:auto;display:none}
+.results.open{display:block}
+.results button{display:flex;justify-content:space-between;gap:10px;width:100%;padding:7px 10px;background:none;border:0;text-align:left;cursor:pointer}
+.results button:hover,.results button:focus-visible{background:var(--line)}
+.results .n{font-family:var(--mono);color:var(--gold)}
+.results .m{color:var(--muted);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer}
+.chip i{width:10px;height:10px;border-radius:50%;border:2px solid var(--c);display:inline-block}
+.chip[aria-pressed="false"]{opacity:.45}
+.chip[aria-pressed="true"]{background:var(--bg)}
+.tools{display:flex;gap:6px;margin-left:auto}
+.tool{padding:5px 11px;border-radius:6px;border:1px solid var(--line);background:none;cursor:pointer}
+.tool[aria-pressed="true"]{background:var(--line)}
+.tool:hover{border-color:var(--muted)}
+</style>
+<header class="top">
+  <h1>Mapa das ilhas</h1>
+  <div class="search">
+    <input id="busca" type="search" placeholder="Buscar por número ou ID (ex.: 12 ou S_-1_0_1)" autocomplete="off" aria-label="Buscar ilha">
+    <div class="results" id="resultados" role="listbox"></div>
+  </div>
+  <div class="chips" id="chips">
+    <button class="chip" data-tam="Grande" aria-pressed="true" style="--c:var(--gold)"><i></i>Grandes <span class="q"></span></button>
+    <button class="chip" data-tam="Média" aria-pressed="true" style="--c:var(--foam)"><i></i>Médias <span class="q"></span></button>
+    <button class="chip" data-tam="Pequena" aria-pressed="true" style="--c:var(--chalk)"><i></i>Pequenas <span class="q"></span></button>
+  </div>
+  <div class="tools">
+    <button class="tool" id="bNum" aria-pressed="true">Números</button>
+    <button class="tool" id="bGrade" aria-pressed="false">Grade</button>
+    <button class="tool" id="bTudo">Mundo todo</button>
+    <a class="tool" href="devlog.html" style="text-decoration:none">Devlog</a>
+  </div>
+</header>
+
+<style>
+.main{flex:1;min-height:0;display:flex}
+.stage{position:relative;flex:1;min-width:0;background:#0b1830;touch-action:none;cursor:grab}
+.stage.arrastando{cursor:grabbing}
+#mapa{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tip{position:absolute;pointer-events:none;padding:3px 8px;border-radius:4px;background:rgba(10,20,38,.92);border:1px solid var(--line);font:500 12px var(--mono);white-space:nowrap;display:none;z-index:5}
+.coords{position:absolute;left:12px;bottom:10px;padding:4px 9px;border-radius:4px;background:rgba(10,20,38,.85);font:500 12px var(--mono);color:var(--muted);display:flex;gap:14px;align-items:center}
+.escala{display:inline-flex;align-items:center;gap:6px}
+.escala b{display:block;height:5px;border:1px solid var(--chalk);border-top:0;min-width:10px}
+.carregando{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);background:#0b1830;z-index:4}
+</style>
+<style>
+.panel{width:340px;flex:none;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.panel h2{margin:0;font:700 26px/1.1 var(--display)}
+.panel .sub{color:var(--muted);margin:0}
+.foto{width:100%;aspect-ratio:1;border-radius:6px;border:1px solid var(--line);background:#16347d;display:block}
+.dados{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.dados dt{color:var(--muted)}
+.dados dd{margin:0;font-variant-numeric:tabular-nums}
+.dados .mono{font-family:var(--mono)}
+.acoes{display:flex;flex-wrap:wrap;gap:8px}
+.btn{padding:7px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.btn:hover{border-color:var(--gold)}
+.btn.ok{border-color:var(--foam);color:var(--foam)}
+.nota{color:var(--muted);font-size:12.5px;margin:0}
+.resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.resumo div{border:1px solid var(--line);border-radius:6px;padding:10px;background:var(--bg)}
+.resumo b{display:block;font:700 26px/1 var(--display)}
+.resumo span{color:var(--muted);font-size:12px}
+.legenda{margin:0;padding-left:18px;color:var(--muted)}
+.legenda li+li{margin-top:4px}
+@media (max-width:760px){
+  .main{flex-direction:column}
+  .panel{width:auto;max-height:44%;border-left:0;border-top:1px solid var(--line)}
+  .tools{margin-left:0}
+}
+</style>
+<div class="main">
+  <div class="stage" id="stage">
+    <canvas id="mapa" aria-label="Mapa com as ilhas numeradas"></canvas>
+    <div class="carregando" id="carregando">Carregando o mapa...</div>
+    <div class="tip" id="tip"></div>
+    <div class="coords"><span id="cursor">x 0 · z 0</span><span class="escala"><b id="escBarra"></b><span id="escTxt"></span></span></div>
+  </div>
+  <aside class="panel" id="painel" aria-live="polite"></aside>
+</div>
+
+<script>
+(function(){
+  var SC = 8, HALF = 2300;                 // mapa-base.jpg: 8 blocos por pixel, 4600 px
+  var COR = {"Grande":"#f2c14e","Média":"#7fd6ee","Pequena":"#f4f7fb"};
+  var reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var cv = document.getElementById("mapa"), ctx = cv.getContext("2d");
+  var stage = document.getElementById("stage"), tip = document.getElementById("tip");
+  var painel = document.getElementById("painel");
+  var dados = null, base = null, sprite = null, ilhas = [];
+  var vis = {"Grande":true,"Média":true,"Pequena":true}, mostraNum = true, mostraGrade = false;
+  var cw = 0, ch = 0, dpr = 1;
+  var view = {x:0, z:0, k:0.02}, kMin = 0.01, kMax = 3;
+  var sel = null, hover = null, sujo = true, anim = null;
+
+  function el(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+
+  function resize(){
+    var r = stage.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = Math.max(1, Math.round(r.width)); ch = Math.max(1, Math.round(r.height));
+    cv.width = cw * dpr; cv.height = ch * dpr;
+    if (dados){ kMin = Math.min(cw, ch) / (2 * dados.raio * 1.06); view.k = Math.max(view.k, kMin); }
+    sujo = true;
+  }
+  function paraTela(wx, wz){ return [(wx - view.x) * view.k + cw / 2, (wz - view.z) * view.k + ch / 2]; }
+  function paraMundo(sx, sz){ return [(sx - cw / 2) / view.k + view.x, (sz - ch / 2) / view.k + view.z]; }
+
+  function gradeStep(){
+    var passos = [250, 500, 1000, 2500, 5000, 10000];
+    for (var i = 0; i < passos.length; i++) if (passos[i] * view.k >= 90) return passos[i];
+    return 10000;
+  }
+
+  function desenha(){
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#0a1426"; ctx.fillRect(0, 0, cw, ch);
+    if (!base) return;
+    // mapa base: so a parte visivel
+    var wx0 = view.x - cw / 2 / view.k, wz0 = view.z - ch / 2 / view.k;
+    var ix0 = wx0 / SC + HALF, iz0 = wz0 / SC + HALF, iw = cw / view.k / SC, ih = ch / view.k / SC;
+    var sx = Math.max(0, ix0), sz = Math.max(0, iz0);
+    var ex = Math.min(base.width, ix0 + iw), ez = Math.min(base.height, iz0 + ih);
+    if (ex > sx && ez > sz){
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(base, sx, sz, ex - sx, ez - sz, (sx - ix0) / iw * cw, (sz - iz0) / ih * ch, (ex - sx) / iw * cw, (ez - sz) / ih * ch);
+    }
+    if (mostraGrade) desenhaGrade();
+    // fotos no lugar, quando a ilha fica grande na tela
+    var px = dados.px, cols = dados.cols;
+    for (var i = 0; i < ilhas.length; i++){
+      var d = ilhas[i]; if (!vis[d.tam]) continue;
+      var lado = d.fl * view.k;
+      if (lado < 70) continue;
+      var c = paraTela(d.fx, d.fz);
+      if (c[0] + lado / 2 < 0 || c[0] - lado / 2 > cw || c[1] + lado / 2 < 0 || c[1] - lado / 2 > ch) continue;
+      ctx.globalAlpha = Math.min(1, (lado - 70) / 90);
+      var t = d.n - 1;
+      ctx.drawImage(sprite, (t % cols) * px, Math.floor(t / cols) * px, px, px, c[0] - lado / 2, c[1] - lado / 2, lado, lado);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "rgba(244,247,251,.35)"; ctx.lineWidth = 1;
+      ctx.strokeRect(c[0] - lado / 2 + .5, c[1] - lado / 2 + .5, lado - 1, lado - 1);
+    }
+    // marcadores
+    ctx.textBaseline = "middle";
+    for (var j = 0; j < ilhas.length; j++){
+      var m = ilhas[j]; if (!vis[m.tam]) continue;
+      var p = paraTela(m.x, m.z);
+      if (p[0] < -40 || p[0] > cw + 40 || p[1] < -40 || p[1] > ch + 40) continue;
+      var grande = m.tam === "Grande", media = m.tam === "Média";
+      var rr = Math.max(m.r * view.k, grande ? 7 : (media ? 5 : 3.5));
+      var comFoto = m.fl * view.k >= 70;
+      var ativo = sel === m || hover === m;
+      ctx.beginPath(); ctx.arc(p[0], p[1], rr, 0, Math.PI * 2);
+      ctx.lineWidth = ativo ? 2.2 : 1.6;
+      ctx.strokeStyle = ativo ? "#ffffff" : COR[m.tam];
+      ctx.globalAlpha = comFoto ? .5 : 1;
+      ctx.stroke(); ctx.globalAlpha = 1;
+      var mostra = ativo || (mostraNum && (grande || (media && view.k > 0.04) || view.k > 0.085));
+      if (mostra){
+        ctx.font = (grande ? "600 14px " : "500 12px ") + "'IBM Plex Mono',monospace";
+        var txt = String(m.n) + (view.k > 0.3 || ativo ? "  " + m.id : "");
+        var tx = p[0] + rr + 4, tz = p[1] - Math.min(rr, 14);
+        ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(6,12,24,.9)"; ctx.strokeText(txt, tx, tz);
+        ctx.fillStyle = ativo ? "#ffffff" : COR[m.tam]; ctx.fillText(txt, tx, tz);
+      }
+    }
+    // escala
+    var alvo = 90 / view.k, passos = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000], b = passos[0];
+    for (var s = 0; s < passos.length; s++) if (passos[s] <= alvo) b = passos[s];
+    el("escBarra").style.width = Math.max(10, b * view.k) + "px";
+    el("escTxt").textContent = b + " blocos";
+  }
+
+  function desenhaGrade(){
+    var st = gradeStep();
+    var a = paraMundo(0, 0), z = paraMundo(cw, ch);
+    ctx.lineWidth = 1; ctx.font = "500 11px 'IBM Plex Mono',monospace"; ctx.textBaseline = "top";
+    for (var gx = Math.ceil(a[0] / st) * st; gx <= z[0]; gx += st){
+      var X = paraTela(gx, 0)[0] + .5;
+      ctx.strokeStyle = gx === 0 ? "rgba(242,193,78,.5)" : "rgba(147,166,198,.22)";
+      ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, ch); ctx.stroke();
+      ctx.fillStyle = "rgba(180,196,222,.85)"; ctx.fillText(gx, X + 3, 3);
+    }
+    for (var gz = Math.ceil(a[1] / st) * st; gz <= z[1]; gz += st){
+      var Z = paraTela(0, gz)[1] + .5;
+      ctx.strokeStyle = gz === 0 ? "rgba(242,193,78,.5)" : "rgba(147,166,198,.22)";
+      ctx.beginPath(); ctx.moveTo(0, Z); ctx.lineTo(cw, Z); ctx.stroke();
+      ctx.fillStyle = "rgba(180,196,222,.85)"; ctx.fillText(gz, 4, Z + 3);
+    }
+    ctx.textBaseline = "middle";
+  }
+
+  function loop(){
+    if (anim){
+      var t = Math.min(1, (performance.now() - anim.t0) / anim.dur), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      view.x = anim.x0 + (anim.x1 - anim.x0) * e; view.z = anim.z0 + (anim.z1 - anim.z0) * e;
+      view.k = Math.exp(Math.log(anim.k0) + (Math.log(anim.k1) - Math.log(anim.k0)) * e);
+      sujo = true; if (t >= 1) anim = null;
+    }
+    if (sujo){ sujo = false; desenha(); }
+    requestAnimationFrame(loop);
+  }
+
+  function voarPara(x, z, k, dur){
+    k = Math.max(kMin, Math.min(kMax, k));
+    if (reduzido || !dur){ view.x = x; view.z = z; view.k = k; anim = null; sujo = true; return; }
+    anim = {t0: performance.now(), dur: dur, x0: view.x, z0: view.z, k0: view.k, x1: x, z1: z, k1: k};
+  }
+  function mundoTodo(){ voarPara(0, 0, kMin, 500); }
+
+  function acha(sx, sz){
+    var melhor = null, dm = 1e9;
+    for (var i = 0; i < ilhas.length; i++){
+      var m = ilhas[i]; if (!vis[m.tam]) continue;
+      var p = paraTela(m.x, m.z), d = Math.hypot(p[0] - sx, p[1] - sz);
+      var raio = Math.max(m.r * view.k, m.tam === "Grande" ? 9 : 7) + 5;
+      if (d <= raio && d < dm){ dm = d; melhor = m; }
+    }
+    return melhor;
+  }
+
+  function resumo(){
+    var c = {"Grande":0,"Média":0,"Pequena":0};
+    ilhas.forEach(function(i){ c[i.tam]++; });
+    var chips = document.querySelectorAll(".chip .q");
+    chips[0].textContent = "(" + c["Grande"] + ")"; chips[1].textContent = "(" + c["Média"] + ")"; chips[2].textContent = "(" + c["Pequena"] + ")";
+    painel.innerHTML =
+      '<div><h2>' + ilhas.length + ' ilhas</h2><p class="sub">Mundo com raio de ' + dados.raio.toLocaleString("pt-BR") + ' blocos.</p></div>' +
+      '<div class="resumo"><div><b>' + c["Grande"] + '</b><span>grandes</span></div><div><b>' + c["Média"] + '</b><span>médias</span></div><div><b>' + c["Pequena"] + '</b><span>pequenas</span></div></div>' +
+      '<ul class="legenda"><li>Clique numa ilha para ver a foto de cima e os dados.</li><li>Arraste para mover e use a roda do mouse para dar zoom. No celular, use dois dedos.</li><li>Procure pelo número ou pelo ID no campo de busca.</li><li>O número é o mesmo da coluna Nº da planilha das ilhas.</li></ul>' +
+      '<p class="nota">As fotos mostram o terreno como foi gerado, sem as construções do servidor.</p>';
+  }
+
+  function ficha(m){
+    painel.innerHTML =
+      '<div><h2>Ilha ' + m.n + '</h2><p class="sub mono" style="font-family:var(--mono)">' + esc(m.id) + '</p></div>' +
+      '<canvas class="foto" id="foto" width="448" height="448"></canvas>' +
+      '<dl class="dados">' +
+        '<dt>Tamanho</dt><dd>' + esc(m.tam) + '</dd>' +
+        '<dt>Forma</dt><dd>' + esc(m.forma) + '</dd>' +
+        (m.esp ? '<dt>Especial</dt><dd>' + esc(m.esp) + '</dd>' : '') +
+        '<dt>Anel</dt><dd>' + m.anel + '</dd>' +
+        '<dt>Centro</dt><dd class="mono">x ' + m.x + ' · z ' + m.z + '</dd>' +
+        '<dt>Raio</dt><dd>' + m.r + ' blocos</dd>' +
+      '</dl>' +
+      '<div class="acoes"><button class="btn" id="cpTp">Copiar /islandtp</button><button class="btn" id="cpXZ">Copiar coordenadas</button><button class="btn" id="verTudo">Ver o mundo todo</button></div>' +
+      '<p class="nota">Nome, recursos, NPCs e dificuldade ficam na planilha das ilhas, na linha ' + m.n + '.</p>';
+    var f = el("foto").getContext("2d"), px = dados.px, t = m.n - 1;
+    f.imageSmoothingQuality = "high";
+    f.drawImage(sprite, (t % dados.cols) * px, Math.floor(t / dados.cols) * px, px, px, 0, 0, 448, 448);
+    el("cpTp").onclick = function(){ copia("/islandtp " + m.id, this); };
+    el("cpXZ").onclick = function(){ copia(m.x + " " + m.z, this); };
+    el("verTudo").onclick = function(){ selecionar(null); mundoTodo(); };
+  }
+  function copia(txt, btn){
+    var antes = btn.textContent;
+    function feito(ok){ btn.textContent = ok ? "Copiado" : txt; btn.classList.toggle("ok", ok); setTimeout(function(){ btn.textContent = antes; btn.classList.remove("ok"); }, 1600); }
+    try { navigator.clipboard.writeText(txt).then(function(){ feito(true); }, function(){ feito(false); }); } catch (e) { feito(false); }
+  }
+
+  function selecionar(m, voar){
+    sel = m; sujo = true;
+    if (m){
+      ficha(m);
+      try { history.replaceState(null, "", "#ilha-" + m.n); } catch (e) { try { location.hash = "ilha-" + m.n; } catch (e2) {} }
+      if (voar){
+        var alvo = Math.min(cw, ch) * 0.55 / Math.max(m.fl, 120);
+        voarPara(m.fx, m.fz, alvo, 650);
+      }
+    } else {
+      resumo();
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    }
+  }
+  function daHash(){
+    var h = (location.hash || "").match(/^#ilha-(\d+)$/);
+    if (!h) return false;
+    var m = ilhas[parseInt(h[1], 10) - 1];
+    if (m) selecionar(m, true);
+    return !!m;
+  }
+
+  // busca
+  var busca = el("busca"), res = el("resultados");
+  function procura(){
+    var q = busca.value.trim().toLowerCase();
+    if (!q){ res.classList.remove("open"); res.innerHTML = ""; return []; }
+    var achou = ilhas.filter(function(i){ return String(i.n) === q || String(i.n).indexOf(q) === 0 || i.id.toLowerCase().indexOf(q) !== -1; }).slice(0, 8);
+    res.innerHTML = achou.map(function(i){
+      return '<button type="button" role="option" data-n="' + i.n + '"><span><span class="n">' + i.n + '</span>  ' + esc(i.id) + '</span><span class="m">' + esc(i.tam) + ' · ' + esc(i.forma) + '</span></button>';
+    }).join("") || '<div style="padding:8px 10px;color:var(--muted)">Nenhuma ilha com esse número ou ID.</div>';
+    res.classList.add("open");
+    return achou;
+  }
+  busca.addEventListener("input", procura);
+  busca.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ var a = procura(); if (a.length){ vai(a[0]); } }
+    if (e.key === "Escape"){ busca.value = ""; procura(); busca.blur(); }
+  });
+  function vai(m){ vis[m.tam] = true; atualizaChips(); selecionar(m, true); res.classList.remove("open"); busca.blur(); }
+  res.addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b) return;
+    vai(ilhas[parseInt(b.getAttribute("data-n"), 10) - 1]);
+  });
+  document.addEventListener("click", function(e){ if (!e.target.closest(".search")) res.classList.remove("open"); });
+
+  // filtros e botoes
+  function atualizaChips(){
+    document.querySelectorAll(".chip").forEach(function(c){ c.setAttribute("aria-pressed", vis[c.getAttribute("data-tam")] ? "true" : "false"); });
+    sujo = true;
+  }
+  document.querySelectorAll(".chip").forEach(function(c){
+    c.addEventListener("click", function(){
+      var t = c.getAttribute("data-tam"); vis[t] = !vis[t]; atualizaChips();
+      if (sel && !vis[sel.tam]) selecionar(null);
+    });
+  });
+  el("bNum").addEventListener("click", function(){ mostraNum = !mostraNum; this.setAttribute("aria-pressed", mostraNum); sujo = true; });
+  el("bGrade").addEventListener("click", function(){ mostraGrade = !mostraGrade; this.setAttribute("aria-pressed", mostraGrade); sujo = true; });
+  el("bTudo").addEventListener("click", function(){ selecionar(null); mundoTodo(); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && document.activeElement !== busca){ selecionar(null); }
+    if (e.key === "/" && document.activeElement !== busca){ e.preventDefault(); busca.focus(); }
+  });
+
+  // arrastar, zoom e toque
+  var ptrs = {}, arrasto = null, pinch = null, moveu = false;
+  function npts(){ return Object.keys(ptrs).length; }
+  stage.addEventListener("pointerdown", function(e){
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    stage.setPointerCapture(e.pointerId);
+    var r = stage.getBoundingClientRect();
+    ptrs[e.pointerId] = {x: e.clientX - r.left, z: e.clientY - r.top};
+    anim = null; moveu = false;
+    if (npts() === 1){ arrasto = {sx: ptrs[e.pointerId].x, sz: ptrs[e.pointerId].z, vx: view.x, vz: view.z}; stage.classList.add("arrastando"); }
+    if (npts() === 2){
+      var p = Object.keys(ptrs).map(function(k){ return ptrs[k]; });
+      pinch = {d: Math.hypot(p[0].x - p[1].x, p[0].z - p[1].z), k: view.k}; arrasto = null;
+    }
+  });
+  stage.addEventListener("pointermove", function(e){
+    var r = stage.getBoundingClientRect(), sx = e.clientX - r.left, sz = e.clientY - r.top;
+    var w = paraMundo(sx, sz); el("cursor").textContent = "x " + Math.round(w[0]) + " · z " + Math.round(w[1]);
+    if (ptrs[e.pointerId]){ ptrs[e.pointerId] = {x: sx, z: sz}; }
+    if (pinch && npts() === 2){
+      var p = Object.keys(ptrs).map(function(k){ return ptrs[k]; });
+      var d = Math.hypot(p[0].x - p[1].x, p[0].z - p[1].z), cx = (p[0].x + p[1].x) / 2, cz = (p[0].z + p[1].z) / 2;
+      var antes = paraMundo(cx, cz);
+      view.k = Math.max(kMin, Math.min(kMax, pinch.k * d / pinch.d));
+      view.x = antes[0] - (cx - cw / 2) / view.k; view.z = antes[1] - (cz - ch / 2) / view.k;
+      moveu = true; sujo = true; return;
+    }
+    if (arrasto && ptrs[e.pointerId]){
+      var dx = sx - arrasto.sx, dz = sz - arrasto.sz;
+      if (Math.abs(dx) + Math.abs(dz) > 4) moveu = true;
+      view.x = arrasto.vx - dx / view.k; view.z = arrasto.vz - dz / view.k; sujo = true;
+      tip.style.display = "none"; return;
+    }
+    var h = acha(sx, sz);
+    if (h !== hover){ hover = h; sujo = true; }
+    if (h){
+      tip.textContent = "#" + h.n + " · " + h.id + " · " + h.tam;
+      tip.style.display = "block"; tip.style.left = Math.min(sx + 14, cw - 190) + "px"; tip.style.top = (sz + 14) + "px";
+    } else tip.style.display = "none";
+  });
+  function solta(e){
+    var tinha = npts();
+    delete ptrs[e.pointerId];
+    if (npts() < 2) pinch = null;
+    if (npts() === 0){
+      stage.classList.remove("arrastando");
+      if (e.type === "pointerup" && !moveu && tinha === 1){
+        var r = stage.getBoundingClientRect(), h = acha(e.clientX - r.left, e.clientY - r.top);
+        if (h) selecionar(h, false); else if (sel) selecionar(null);
+      }
+      arrasto = null;
+    } else if (npts() === 1){
+      var k = Object.keys(ptrs)[0]; arrasto = {sx: ptrs[k].x, sz: ptrs[k].z, vx: view.x, vz: view.z};
+    }
+  }
+  stage.addEventListener("pointerup", solta);
+  stage.addEventListener("pointercancel", solta);
+  stage.addEventListener("pointerleave", function(){ hover = null; tip.style.display = "none"; sujo = true; });
+  stage.addEventListener("wheel", function(e){
+    e.preventDefault(); anim = null;
+    var r = stage.getBoundingClientRect(), sx = e.clientX - r.left, sz = e.clientY - r.top;
+    var antes = paraMundo(sx, sz);
+    var f = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0016));
+    view.k = Math.max(kMin, Math.min(kMax, view.k * f));
+    view.x = antes[0] - (sx - cw / 2) / view.k; view.z = antes[1] - (sz - ch / 2) / view.k; sujo = true;
+  }, {passive: false});
+
+  window.addEventListener("resize", resize);
+  window.addEventListener("hashchange", daHash);
+
+  // carga
+  function img(src){ return new Promise(function(ok, no){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = function(){ no(new Error(src)); }; i.src = src; }); }
+  Promise.all([fetch("ilhas-mapa.json").then(function(r){ return r.json(); }), img("mapa-base.jpg"), img("fotos.jpg")]).then(function(v){
+    dados = v[0]; base = v[1]; sprite = v[2]; ilhas = dados.ilhas;
+    el("carregando").style.display = "none";
+    resize(); view.k = kMin; view.x = 0; view.z = 0;
+    resumo();
+    if (!daHash()) sujo = true;
+    requestAnimationFrame(loop);
+  }).catch(function(err){
+    el("carregando").textContent = "Não consegui carregar o mapa (" + err.message + "). Recarregue a página.";
+  });
+  resize();
+})();
+</script>
+</body>
+</html>
