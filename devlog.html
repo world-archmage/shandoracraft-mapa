@@ -16,91 +16,259 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:8px;p
 h2{margin:0 0 6px;font-size:18px;color:var(--gold)}
 h2 small{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px}
 ul{margin:6px 0 0;padding-left:20px}
+.k{margin:10px 0 0;color:var(--muted);font-size:13px;text-transform:uppercase}
 </style>
 </head>
 <body>
 <main>
 <nav><a href="./">← Mapa das ilhas</a></nav>
 <h1>Devlog · ShandoraCraft 2</h1>
-<p class="sub">Servidor Minecraft de One Piece, para Java e Bedrock. Tudo o que já construímos e o que ainda falta. Atualizado em 12 dez 2026.</p>
+<p class="sub">Servidor Minecraft de One Piece, para Java e Bedrock. Atualizado em 12 dez 2026.</p>
 
 <section>
-<h2>Mundo e mapa<small>feito</small></h2>
+<h2>O projeto e as decisões<small>resumo</small></h2>
 <ul>
-<li>Arquipélago com 151 ilhas, todas numeradas, criadas por um gerador próprio.</li>
-<li>Distâncias entre as ilhas aprovadas e o mundo já gerado e salvo.</li>
-<li>Mapa interativo (a página inicial deste site) e planilha com os dados de cada ilha.</li>
-<li>Backup completo do servidor feito depois da geração das ilhas.</li>
-</ul>
-</section>
-
-<section>
-<h2>Servidor e acesso<small>feito</small></h2>
-<ul>
-<li>Servidor funcionando para jogadores de Java e de Bedrock, no mesmo mundo.</li>
-<li>Login com senha, pedida a cada entrada, para ninguém entrar com o nome de outro jogador.</li>
-<li>Cargos de Jogador, Moderação e Administração.</li>
-<li>Mensagens dos plugins em português.</li>
-<li>Ferramentas para a equipe: proteção de áreas, edição do mundo, registro de quem mexeu em quê e economia (Berries).</li>
-</ul>
-</section>
-
-<section>
-<h2>Mobs<small>feito</small></h2>
-<ul>
-<li>O mundo não gera nenhum mob sozinho: cada mob é colocado à mão, no lugar certo. Os que existiam foram removidos.</li>
-<li>Mobs personalizados, com vida, ataques e drops próprios.</li>
-<li>Mobs com aparência de jogador (já temos o Pirata e o Capitão Pirata).</li>
-<li>Cada mob tem um nível.</li>
-</ul>
-</section>
-
-<section>
-<h2>Nível e combate<small>feito</small></h2>
-<ul>
-<li>Nível do personagem até o 60, com XP ao derrotar mobs.</li>
-<li>Quanto maior a diferença de nível entre jogador e mob, mais o combate muda: mob muito mais fraco não dá XP nem causa dano, e mob muito mais forte é perigoso.</li>
-<li>O nome do mob muda de cor conforme a diferença de nível para cada jogador, como em WoW (cinza, verde, amarelo, laranja e vermelho).</li>
-<li>Golpe crítico ao atacar em queda e dano extra de headshot com flecha.</li>
-<li>Painel "Estatísticas" na tela com nível, XP, profissão e Berries.</li>
-</ul>
-</section>
-
-<section>
-<h2>Regras já decididas<small>combinado</small></h2>
-<ul>
-<li>Sem teleporte livre e sem casa para jogadores.</li>
-<li>Ao morrer, o jogador "cai" e só o Médico pode ressuscitar.</li>
-<li>Cada bando tem um capitão.</li>
+<li>Sandbox/RPG de One Piece para a comunidade: missões e eventos, profissões, bandos (tripulações), ilhas para conquistar e um arquipélago navegável.</li>
+<li>Regra de ouro: tudo funciona igual para Java e Bedrock. Só lógica do servidor: sem mod, sem resource pack, sem tecla ou tela especial.</li>
+<li>Sem teleporte livre e sem casa para jogadores. Ao morrer o jogador "cai", e só o Médico ressuscita. Cada bando tem um capitão.</li>
 <li>PvP só no alto-mar e em áreas específicas; no mar, perde alguns itens e dinheiro.</li>
-<li>São 10 profissões: Capitão, Combatente, Navegador, Atirador, Cozinheiro, Médico, Carpinteiro, Arqueólogo, Músico e Timoneiro. Cada jogador tem uma ativa, e a troca tem espera de uma semana.</li>
-<li>A raça também pode ser trocada, com espera de uma semana.</li>
-<li>Nether e End ficam de fora por enquanto.</li>
+<li>10 profissões (Capitão, Combatente, Navegador, Atirador, Cozinheiro, Médico, Carpinteiro, Arqueólogo, Músico e Timoneiro). Uma ativa por jogador; troca com espera de uma semana. A raça também troca com espera de uma semana.</li>
+<li>Nível máximo 60; a diferença de nível entre jogador e mob define XP e dano.</li>
+<li>Login com senha a cada entrada. Nether e End ficam de fora por enquanto. Data de lançamento ainda não definida.</li>
 </ul>
 </section>
 
 <section>
-<h2>A seguir<small>próximos passos</small></h2>
+<h2>O que já foi desenvolvido<small>feito</small></h2>
 <ul>
-<li>Fazer tudo do sistema de nível funcionar também no Bedrock (painel, cores dos nomes e combate).</li>
+<li>Arquipélago de 151 ilhas, gerado, salvo e com backup; mapa interativo e planilha das ilhas.</li>
+<li>Servidor rodando para Java e Bedrock no mesmo mundo, com login por senha, cargos e mensagens em português.</li>
+<li>Mundo sem mobs naturais; mobs colocados à mão, com vida, ataques, drops e nível próprios, e alguns com aparência de jogador (Pirata e Capitão Pirata).</li>
+<li>Nível até o 60 com XP; combate pela diferença de nível; cor do nome do mob por nível (como em WoW); crítico de queda e headshot com flecha; painel "Estatísticas" na tela. Tudo isso já funciona no Java.</li>
+<li>Ferramentas da equipe: proteção de áreas, edição do mundo, registro de quem mexeu em quê e economia (Berries).</li>
+</ul>
+</section>
+
+<section>
+<h2>O que falta desenvolver<small>a fazer</small></h2>
+<ul>
+<li>Sistema de nível no Bedrock (painel, cores dos nomes e combate).</li>
 <li>Limite de XP por hora e descanso para quem fica offline.</li>
-<li>Profissões, com níveis e habilidades.</li>
+<li>Profissões, com níveis e habilidades, e as raças.</li>
 <li>Corpo caído e o trabalho do Médico.</li>
-<li>Bandos (tripulações), áreas de cada bando e conquista de ilhas.</li>
-<li>Economia, minérios em pontos especiais, eventos dos Yonkous e missões.</li>
+<li>Bandos, áreas de cada bando e conquista de ilhas.</li>
+<li>Economia completa, minérios em pontos especiais, eventos dos Yonkous e missões.</li>
 <li>Pontos de nascimento de mobs pelo mapa.</li>
-<li>Testes com jogadores de Bedrock e pré-geração final do mundo.</li>
-<li>Escolher a hospedagem do servidor.</li>
+<li>Testes com jogadores de Bedrock, pré-geração final do mundo e escolha da hospedagem.</li>
 </ul>
 </section>
 
 <section>
 <h2>Ainda em discussão<small>decisões abertas</small></h2>
 <ul>
-<li>Como evitar que jogadores fiquem farmando XP em um mesmo ponto.</li>
-<li>Se os jogadores poderão usar um comando para voltar ao ponto inicial.</li>
+<li>Como evitar farm de XP em um mesmo ponto.</li>
+<li>Se os jogadores terão um comando para voltar ao ponto inicial.</li>
 <li>Se os mobs personalizados também ganham vida e dano pelo nível.</li>
-<li>Data de lançamento (ainda não definida).</li>
+</ul>
+</section>
+
+<h1 style="font-size:26px;margin-top:32px">Detalhe por plugin</h1>
+<p class="sub">O que cada um já faz no servidor e o que ainda falta, incluindo os que ainda não foram instalados.</p>
+
+<section>
+<h2>ShandoraRPG (nosso, em desenvolvimento)</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Nível até o 60 e XP ao derrotar mobs.</li>
+<li>Dano e XP pela diferença de nível.</li>
+<li>Cor do nome do mob por nível.</li>
+<li>Crítico de queda e headshot com flecha.</li>
+<li>Painel "Estatísticas" no Java.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Funcionar no Bedrock.</li>
+<li>Limite de XP por hora e descanso offline.</li>
+<li>XP de missões (o espaço existe, nada o usa ainda).</li>
+<li>Controle de farm de XP.</li>
+</ul>
+</section>
+
+<section>
+<h2>OnePieceMapGen (nosso)</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Gera o arquipélago de 151 ilhas.</li>
+<li>Remove mobs do mundo quando necessário.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Só manutenção: o layout está aprovado e não muda.</li>
+</ul>
+</section>
+
+<section>
+<h2>MythicMobs</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Mobs personalizados com vida, ataques e drops.</li>
+<li>Pontos de nascimento (spawners) colocados à mão.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Spawners espalhados pelo mapa todo.</li>
+<li>Mais mobs (Yonkous, chefes, mobs de ilha).</li>
+</ul>
+</section>
+
+<section>
+<h2>LevelledMobs</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Nível, vida e dano dos mobs.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Decidir se os mobs do MythicMobs entram na regra.</li>
+</ul>
+</section>
+
+<section>
+<h2>LibsDisguises</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Mobs com aparência e skin de jogador.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Limite: corpos diferentes do de jogador não são possíveis sem resource pack.</li>
+</ul>
+</section>
+
+<section>
+<h2>ScoreboardPL</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Painel "Estatísticas" com nível, XP, profissão e Berries.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Mostrar a profissão e o bando quando existirem.</li>
+</ul>
+</section>
+
+<section>
+<h2>AuthMe e PacketEvents</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Senha a cada entrada, inventário protegido até o login.</li>
+<li>Bloqueio por país preparado, mas desligado.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Decidir se o bloqueio por país será ligado.</li>
+</ul>
+</section>
+
+<section>
+<h2>Geyser e Floodgate</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Jogadores de Bedrock entram sem conta Java.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Testar tudo com cliente Bedrock.</li>
+</ul>
+</section>
+
+<section>
+<h2>LuckPerms</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Cargos de Jogador, Moderação e Administração.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Permissões por profissão, raça e bando.</li>
+</ul>
+</section>
+
+<section>
+<h2>WorldGuard e WorldEdit</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Proteção de áreas e edição do mundo pela equipe.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Regras de PvP por região.</li>
+<li>Áreas de bando e de ilhas conquistadas.</li>
+</ul>
+</section>
+
+<section>
+<h2>EssentialsX (com Spawn e Chat)</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Comandos básicos, chat e ponto inicial.</li>
+<li>Economia em Berries.</li>
+<li>Mensagens em português.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Definir o comando de volta ao início para jogadores.</li>
+</ul>
+</section>
+
+<section>
+<h2>Vault e PlaceholderAPI</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Ligam economia, cargos e painel entre os plugins.</li>
+</ul>
+</section>
+
+<section>
+<h2>CoreProtect</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Registro de quem mexeu em quê, com possibilidade de desfazer.</li>
+</ul>
+</section>
+
+<section>
+<h2>Chunky</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Pré-geração dos chunks das ilhas, já feita.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Pré-geração final antes do lançamento.</li>
+</ul>
+</section>
+
+<section>
+<h2>spark</h2>
+<p class="k">Já configurado</p>
+<ul>
+<li>Medição de desempenho do servidor.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Medir com muitos jogadores antes do lançamento.</li>
+</ul>
+</section>
+
+<section>
+<h2>Ainda não existem</h2>
+<p class="k">Falta</p>
+<ul>
+<li>Profissões (provável plugin nosso).</li>
+<li>Corpo caído e Médico.</li>
+<li>Bandos e conquista de ilhas.</li>
+<li>Economia completa, minérios em pontos especiais, eventos e missões.</li>
 </ul>
 </section>
 
