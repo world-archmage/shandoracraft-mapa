@@ -1,7 +1,7 @@
 'use strict';
 const { TIPOS, STATUS, limpar } = Schema;
 const ORDEM = ['npcs', 'missoes', 'itens'];
-const VERSAO = '20261212e'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
+const VERSAO = '20261212f'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
 const $ = (s) => document.querySelector(s);
 
 /* ---------- utilidades ---------- */
@@ -85,7 +85,33 @@ const ICO_TIPO = {
 };
 const icoDe = (tipo, e) => (tipo === 'itens' ? e.material : (ICO_TIPO[tipo][e.tipo] || ICO_NAV[tipo]));
 // "slot" de inventário com o ícone dentro: a cara de Minecraft do painel
-const slot = (tipo, e, px) => h('span', { class: 'slot' + (px >= 32 ? ' g' : '') }, ico(icoDe(tipo, e), px || 32) || '');
+const SKIN_OK = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+// rosto da skin (camada da cabeça + camada do chapéu), recortado com CSS, sem carregar nada
+const rosto = (url, px) => { const k = px / 8; return h('span', { class: 'rosto', style: `width:${px}px;height:${px}px;background-image:url("${url}"),url("${url}");background-size:${64 * k}px auto;background-position:${-40 * k}px ${-8 * k}px,${-8 * k}px ${-8 * k}px` }); };
+const dentroSlot = (tipo, e, px) => (tipo === 'npcs' && SKIN_OK.test(e.skinPng || '') ? rosto(e.skinPng, px) : ico(icoDe(tipo, e), px) || '');
+const slot = (tipo, e, px) => h('span', { class: 'slot' + (px >= 32 ? ' g' : '') }, dentroSlot(tipo, e, px || 32));
+
+/* skin em 3D (skinview3d, MIT, cópia em vendor/): carrega só quando algum NPC tem skin */
+let visor = null, skvPromessa = null;
+const carregaSkv = () => skvPromessa || (skvPromessa = new Promise((ok, er) => { const sc = h('script', { src: 'vendor/skinview3d.bundle.js?v=' + VERSAO }); sc.onload = ok; sc.onerror = () => { skvPromessa = null; er(); }; document.head.append(sc); }));
+function cenaSkin(url) {
+  if (!visor) {
+    const canvas = h('canvas', { class: 'skin-3d', title: 'Arraste para girar' }), v = { el: canvas, url, viewer: null };
+    visor = v;
+    carregaSkv().then(() => {
+      if (visor !== v) return;
+      try {
+        v.viewer = new skinview3d.SkinViewer({ canvas, width: 280, height: 260 });
+        v.viewer.animation = new skinview3d.WalkingAnimation(); v.viewer.animation.speed = 0.6;
+        v.viewer.autoRotate = true; v.viewer.autoRotateSpeed = 0.5; v.viewer.zoom = 0.8;
+        v.viewer.loadSkin(v.url);
+      } catch { canvas.replaceWith(h('p', { class: 'previa-nota' }, 'Este navegador não consegue mostrar a skin em 3D.')); }
+    }).catch(() => canvas.replaceWith(h('p', { class: 'previa-nota' }, 'Não consegui carregar o visualizador de skin.')));
+  }
+  if (visor.url !== url) { visor.url = url; if (visor.viewer) visor.viewer.loadSkin(url); }
+  return visor.el;
+}
+const fechaVisor = () => { if (visor && visor.viewer) visor.viewer.dispose(); visor = null; };
 let sync = { estado: 'ok', quando: null };
 let sujo = false, rascunho = null, hashAtual = '', ignorar = false;
 const porId = (tipo, id) => db[tipo].find((e) => e.id === id);
@@ -234,7 +260,9 @@ function previa(tipo, e) {
   }
   if (tipo === 'npcs') {
     const mob = e.tipo === 'Mob hostil' || e.tipo === 'Chefe';
-    sec.append(h('div', { class: 'mc-cena' }, h('span', { class: 'mc-tag' }, mc(e.nome || 'Sem nome', '#fff')), h('span', { class: 'slot g' }, ico(icoDe('npcs', e), 32) || '')));
+    const temSkin = SKIN_OK.test(e.skinPng || '');
+    sec.append(h('div', { class: 'mc-cena' + (temSkin ? ' com-skin' : '') }, h('span', { class: 'mc-tag' }, mc(e.nome || 'Sem nome', '#fff')), temSkin ? cenaSkin(e.skinPng) : h('span', { class: 'slot g' }, ico(icoDe('npcs', e), 32) || '')));
+    if (!temSkin) sec.append(h('p', { class: 'previa-nota' }, 'Envie a skin em "No servidor" para ver o personagem montado em 3D.'));
     if (mob && e.nivel) {
       const T = TABELA_MOB, x = e.elite;
       const st = (n) => [num1((T.vida1 + T.vidaNivel * (n - 1)) * (x ? T.eliteVida : 1)), num1((T.dano1 + T.danoNivel * (n - 1)) * (x ? T.eliteDano : 1))];
@@ -339,7 +367,7 @@ window.addEventListener('beforeunload', (ev) => { if (sujo) ev.preventDefault();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !sujo && !Store.teste && db.npcs && sync.quando && Date.now() - sync.quando > 60000) recarregar(); });
 
 function rota() {
-  datalistAlvos();
+  fechaVisor(); datalistAlvos();
   const p = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   const c = $('#conteudo'); c.replaceChildren(); window.scrollTo(0, 0);
   if (!p[0] || !(TIPOS[p[0]] || ['atividade', 'busca'].includes(p[0]))) return inicio(c);
@@ -485,6 +513,26 @@ function editor(c, tipo, existente) {
         obj[ch.k] ? [imgIcone(obj[ch.k], 24), h('span', {}, nomeIco() || obj[ch.k]), h('span', { class: 'muted mono' }, obj[ch.k])] : h('span', { class: 'muted' }, 'Escolher o item base…'));
       return h('div', { class: 'escolha-linha' }, botao, obj[ch.k] ? h('button', { type: 'button', class: 'btn', title: 'Limpar', 'aria-label': 'Limpar item base', onclick: () => { set('', true); } }, '✕') : '');
     }
+    if (ch.t === 'skin') {
+      const arq = h('input', { type: 'file', accept: 'image/png', hidden: true });
+      arq.addEventListener('change', async () => {
+        const f = arq.files[0]; arq.value = '';
+        if (!f) return;
+        if (f.size > 20000) return aviso('Arquivo grande demais para uma skin (o máximo é 20 KB).', 'erro');
+        const url = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => ok(''); r.readAsDataURL(f); });
+        if (!SKIN_OK.test(url)) return aviso('Envie um arquivo PNG.', 'erro');
+        const img = new Image(); img.src = url;
+        try { await img.decode(); } catch { return aviso('Não consegui ler este PNG.', 'erro'); }
+        if (img.width !== 64 || (img.height !== 64 && img.height !== 32)) return aviso(`Skin do Minecraft tem 64×64 ou 64×32 pixels; esta tem ${img.width}×${img.height}.`, 'erro');
+        if (!obj.skin) obj.skin = f.name.replace(/\.png$/i, '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 60);
+        set(url, true);
+      });
+      return h('div', { class: 'skin-ctl' }, arq,
+        SKIN_OK.test(val || '') ? h('span', { class: 'slot g' }, rosto(val, 32)) : '',
+        h('button', { type: 'button', class: 'btn', onclick: () => arq.click() }, val ? 'Trocar PNG' : 'Enviar PNG…'),
+        val ? h('a', { class: 'btn', href: val, download: (obj.skin || 'skin') + '.png' }, 'Baixar') : '',
+        val ? h('button', { type: 'button', class: 'btn', onclick: () => set('', true) }, 'Remover') : '');
+    }
     if (ch.t === 'bool') return h('label', { class: 'sim' }, h('input', { type: 'checkbox', checked: !!val, onchange: (ev) => set(ev.target.checked) }), 'Sim');
     if (ch.t === 'sel') return h('select', { onchange: (ev) => set(ev.target.value, ch.k === 'tipo') }, h('option', { value: '' }, '—'), ch.opts.map((o) => h('option', { value: o, selected: o === val }, o)));
     if (ch.t === 'ilha') return h('select', { onchange: (ev) => set(ev.target.value ? Number(ev.target.value) : null) }, h('option', { value: '' }, '—'),
@@ -525,7 +573,7 @@ function editor(c, tipo, existente) {
   const atualizaLado = () => {
     const rolagem = lado.scrollTop; lado.replaceChildren();
     const limpo = limpar(tipo, e).data; limpo.id = e.id;
-    tituloIco.replaceChildren(ico(icoDe(tipo, limpo), 32) || '');
+    tituloIco.replaceChildren(dentroSlot(tipo, limpo, 32));
     const A = avisos(tipo, limpo);
     lado.append(h('section', {}, h('h4', {}, 'Avisos'), A.length ? h('ul', { class: 'atencao' }, A.map((a) => h('li', { class: a.n }, h('span', { class: 'm' }, MARCA[a.n]), h('span', {}, a.m)))) : h('p', { class: 'muted', style: 'margin:0' }, 'Nada a avisar.')));
     lado.append(previa(tipo, limpo));

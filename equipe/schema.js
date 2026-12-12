@@ -21,7 +21,8 @@ const TIPOS = {
       { k: 'elite', g: 'Identificação', l: 'Elite', t: 'bool', curto: true, se: ehMob, hint: 'Mais forte. O nome interno deve terminar em "Elite".' },
       { k: 'profissao', curto: true, g: 'Identificação', l: 'Profissão ligada', t: 'sel', opts: PROFISSOES, se: (e) => !ehMob(e) },
       { k: 'nomeInterno', g: 'No servidor', l: 'Nome interno (MythicMobs)', t: 'text', max: 60, hint: 'Ex.: CapitaoPirata. Sem espaços.' },
-      { k: 'skin', g: 'No servidor', l: 'Skin', t: 'text', max: 60, hint: 'Nome do arquivo em plugins/LibsDisguises/Skins, sem .png.' },
+      { k: 'skin', g: 'No servidor', l: 'Nome da skin', t: 'text', max: 60, hint: 'Nome do disfarce no LibsDisguises (o arquivo em Skins/, sem .png).' },
+      { k: 'skinPng', g: 'No servidor', l: 'Arquivo da skin', t: 'skin', hint: 'PNG de skin do Minecraft (64×64 ou 64×32). Fica guardado na planilha; no servidor ainda é preciso copiar para plugins/LibsDisguises/Skins.' },
       { k: 'descricao', g: 'História', l: 'Quem é', t: 'area', hint: 'Aparência, personalidade e papel na história.' },
       { k: 'falas', g: 'História', l: 'Falas', t: 'list', max: 30, f: [
         { k: 'quando', l: 'Quando', t: 'sel', opts: ['Primeiro encontro', 'Normal', 'Missão em andamento', 'Missão concluída', 'Despedida'] },
@@ -107,6 +108,8 @@ function limparCampos(campos, src, erros, prefixo) {
       v = c.opts.includes(v) ? v : '';
     } else if (c.t === 'material') {
       v = typeof v === 'string' && /^[A-Za-z0-9_]{1,60}$/.test(v.trim()) ? v.trim().toUpperCase() : '';
+    } else if (c.t === 'skin') {
+      v = typeof v === 'string' && v.length <= 30000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '';
     } else if (c.t === 'ilha') {
       v = Number.isInteger(v) && v >= 1 && v <= 9999 ? v : null;
     } else if (c.t === 'ref') {

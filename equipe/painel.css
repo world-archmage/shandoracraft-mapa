@@ -209,3 +209,10 @@ a.nome:hover .mcn{filter:brightness(1.15)}
 .rar::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;background:var(--r);transform:rotate(45deg)}
 /* nas listas o fundo é escuro: clareia um pouco as cores escuras do Minecraft para dar leitura */
 .mcn{filter:brightness(1.25)}
+
+/* skin */
+.rosto{display:block;image-rendering:pixelated;background-repeat:no-repeat}
+.skin-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mc-cena.com-skin{padding:10px 0 0;gap:0}
+.skin-3d{display:block;width:280px;max-width:100%;height:260px;cursor:grab}
+.skin-3d:active{cursor:grabbing}
