@@ -9,7 +9,7 @@ const TIPOS = {
   npcs: {
     rotulo: 'NPCs e mobs', singular: 'NPC ou mob', novo: 'Novo NPC ou mob',
     campos: [
-      { k: 'nome', g: 'Identificação', l: 'Nome', t: 'text', req: true, max: 60, hint: 'Aceita cores com & (use os botões de cor).' },
+      { k: 'nome', g: 'Identificação', l: 'Nome', t: 'text', req: true, max: 60, cores: true, hint: 'Como aparece em cima da cabeça. Use a barra para colorir.' },
       { k: 'tipo', g: 'Identificação', l: 'Tipo', t: 'sel', opts: ['Cidadão', 'Comerciante', 'Dá missões', 'Treinador de profissão', 'Mob hostil', 'Chefe'] },
       { k: 'status', g: 'Identificação', l: 'Situação', t: 'sel', opts: STATUS },
       { k: 'nivel', g: 'Identificação', l: 'Nível (ou o mínimo)', t: 'num', int: true, min: 1, max: 60, curto: true, hint: 'De 1 a 60. Vida, dano e XP dos mobs saem do nível.' },
@@ -18,7 +18,7 @@ const TIPOS = {
       { k: 'x', g: 'Localização', l: 'X', t: 'num', int: true, min: -30000, max: 30000, curto: true },
       { k: 'y', g: 'Localização', l: 'Y', t: 'num', int: true, min: -64, max: 400, curto: true },
       { k: 'z', g: 'Localização', l: 'Z', t: 'num', int: true, min: -30000, max: 30000, curto: true },
-      { k: 'elite', g: 'Identificação', l: 'Elite', t: 'bool', curto: true, se: ehMob, hint: 'Versão mais forte do mob. No servidor, o ShandoraRPG reconhece elite pelo nome interno terminar em "Elite".' },
+      { k: 'elite', g: 'Identificação', l: 'Elite', t: 'bool', curto: true, se: ehMob, hint: 'Mais forte. O nome interno deve terminar em "Elite".' },
       { k: 'profissao', curto: true, g: 'Identificação', l: 'Profissão ligada', t: 'sel', opts: PROFISSOES, se: (e) => !ehMob(e) },
       { k: 'nomeInterno', g: 'No servidor', l: 'Nome interno (MythicMobs)', t: 'text', max: 60, hint: 'Ex.: CapitaoPirata. Sem espaços.' },
       { k: 'skin', g: 'No servidor', l: 'Skin', t: 'text', max: 60, hint: 'Nome do arquivo em plugins/LibsDisguises/Skins, sem .png.' },
@@ -69,7 +69,7 @@ const TIPOS = {
   itens: {
     rotulo: 'Itens', singular: 'item', novo: 'Novo item',
     campos: [
-      { k: 'nome', g: 'Identificação', l: 'Nome', t: 'text', req: true, max: 80, hint: 'Aceita cores com & (use os botões de cor).' },
+      { k: 'nome', g: 'Identificação', l: 'Nome', t: 'text', req: true, max: 80, cores: true, hint: 'Use a barra para colorir. Sem cor, vale a cor da raridade.' },
       { k: 'tipo', g: 'Identificação', curto: true, l: 'Tipo', t: 'sel', opts: ['Arma', 'Armadura', 'Ferramenta', 'Consumível', 'Material', 'Missão ou chave', 'Cosmético', 'Outro'] },
       { k: 'raridade', g: 'Identificação', curto: true, l: 'Raridade', t: 'sel', opts: ['Comum', 'Incomum', 'Raro', 'Épico', 'Lendário'] },
       { k: 'status', g: 'Identificação', curto: true, l: 'Situação', t: 'sel', opts: STATUS },
@@ -77,7 +77,7 @@ const TIPOS = {
       { k: 'idInterno', g: 'No jogo', l: 'ID interno', t: 'text', max: 60, hint: 'Marca gravada no item (PDC) para o plugin reconhecê-lo. Ex.: espada_dourada.' },
       { k: 'nivelMin', g: 'No jogo', l: 'Nível para usar', t: 'num', int: true, min: 1, max: 60 },
       { k: 'profissao', g: 'No jogo', l: 'Profissão exigida', t: 'sel', opts: PROFISSOES },
-      { k: 'lore', g: 'Descrição', l: 'Descrição (lore)', t: 'area', max: 1000, hint: 'Uma linha por linha do item. Aceita cores com &.' },
+      { k: 'lore', g: 'Descrição', l: 'Descrição (lore)', t: 'area', max: 1000, cores: true, hint: 'Cada linha aqui é uma linha no item.' },
       { k: 'atributos', g: 'Descrição', l: 'Atributos', t: 'list', max: 20, f: [
         { k: 'nome', l: 'Atributo', t: 'text', max: 40 }, { k: 'valor', l: 'Valor', t: 'text', max: 40 } ] },
       { k: 'precoCompra', g: 'Economia', l: 'Preço de compra', t: 'num', int: true, min: 0, max: 1e9, curto: true },
