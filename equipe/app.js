@@ -1,6 +1,7 @@
 'use strict';
 const { TIPOS, STATUS, limpar } = Schema;
 const ORDEM = ['npcs', 'missoes', 'itens'];
+const VERSAO = '20261212c'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
 const $ = (s) => document.querySelector(s);
 
 /* ---------- utilidades ---------- */
@@ -234,7 +235,8 @@ function lateral(atual) {
     h('button', { class: 'btn leve', onclick: () => recarregar(true) }, 'Atualizar dados'),
     h('button', { class: 'btn leve', onclick: () => baixar(`shandoracraft-catalogos-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ npcs: db.npcs, missoes: db.missoes, itens: db.itens }, null, 2), 'application/json') }, 'Baixar tudo (JSON)'),
     h('button', { class: 'btn leve', onclick: () => { localStorage.removeItem('sc-senha'); localStorage.removeItem('sc-cache'); location.reload(); } }, 'Sair'),
-    h('button', { class: 'btn leve', title: 'Trocar o nome', onclick: pedirNome }, 'Você: ' + autor())));
+    h('button', { class: 'btn leve', title: 'Trocar o nome', onclick: pedirNome }, 'Você: ' + autor()),
+    h('span', { class: 'mono', style: 'font-size:11px;opacity:.7' }, `versão ${VERSAO}${icones.length ? ' · ' + icones.length + ' ícones' : ' · sem ícones'}`)));
 }
 function pedirNome() {
   const n = prompt('Seu nome (aparece na atividade do painel):', localStorage.getItem('sc-autor') || '');
