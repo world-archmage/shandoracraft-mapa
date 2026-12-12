@@ -126,6 +126,8 @@ function avisos(tipo, e) {
     if (mob && !e.nivel) av('Mob sem nível: vida, dano e XP dependem dele.');
     if (mob && !(e.drops || []).length) info('Mob sem drops.');
     if (e.nomeInterno && /\s/.test(e.nomeInterno)) erro('O nome interno não pode ter espaços.');
+    if (mob && e.elite && e.nomeInterno && !/Elite$/.test(e.nomeInterno)) av('Marcado como elite, mas o nome interno não termina em "Elite": o servidor não vai tratá-lo como elite.');
+    if (mob && !e.elite && /Elite$/.test(e.nomeInterno || '')) av('O nome interno termina em "Elite", mas o cadastro não está marcado como elite.');
     refs(e.vende, 'item', 'itens', 'Item à venda'); refs(e.drops, 'item', 'itens', 'Drop');
     (e.vende || []).forEach((r) => { if (r.item && r.preco == null) av(`"${semCor(nomeDe('itens', r.item))}" está à venda sem preço.`); });
   } else if (tipo === 'missoes') {
@@ -293,7 +295,7 @@ function busca(c, q) {
 
 /* ---------- lista ---------- */
 const COLUNAS = {
-  npcs: [['Nome', (e) => link('npcs', e), (e) => semCor(e.nome)], ['Tipo', (e) => e.tipo], ['Nível', faixa, (e) => e.nivel || 0, 'n'], ['Ilha', (e) => (e.ilha ? rotIlha(e.ilha) : ''), (e) => e.ilha || 0], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
+  npcs: [['Nome', (e) => link('npcs', e), (e) => semCor(e.nome)], ['Tipo', (e) => (e.elite ? `${e.tipo} · elite` : e.tipo), (e) => e.tipo || ''], ['Nível', faixa, (e) => e.nivel || 0, 'n'], ['Ilha', (e) => (e.ilha ? rotIlha(e.ilha) : ''), (e) => e.ilha || 0], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
   missoes: [['Nome', (e) => link('missoes', e), (e) => semCor(e.nome)], ['Tipo', (e) => e.tipo], ['Nível', (e) => e.nivelMin || '', (e) => e.nivelMin || 0, 'n'], ['Entregue por', (e) => semCor(nomeDe('npcs', e.npcInicio) || ''), (e) => semCor(nomeDe('npcs', e.npcInicio) || '')], ['Ilha', (e) => (e.ilha ? rotIlha(e.ilha) : ''), (e) => e.ilha || 0], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
   itens: [['Nome', (e) => link('itens', e), (e) => semCor(e.nome)], ['Tipo', (e) => e.tipo], ['Raridade', (e) => e.raridade], ['Base', (e) => e.material || '', (e) => e.material || ''], ['Nível', (e) => e.nivelMin || '', (e) => e.nivelMin || 0, 'n'], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
 };

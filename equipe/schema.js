@@ -18,6 +18,7 @@ const TIPOS = {
       { k: 'x', g: 'Localização', l: 'X', t: 'num', int: true, min: -30000, max: 30000, curto: true },
       { k: 'y', g: 'Localização', l: 'Y', t: 'num', int: true, min: -64, max: 400, curto: true },
       { k: 'z', g: 'Localização', l: 'Z', t: 'num', int: true, min: -30000, max: 30000, curto: true },
+      { k: 'elite', g: 'Identificação', l: 'Elite', t: 'bool', curto: true, se: ehMob, hint: 'Versão mais forte do mob. No servidor, o ShandoraRPG reconhece elite pelo nome interno terminar em "Elite".' },
       { k: 'profissao', curto: true, g: 'Identificação', l: 'Profissão ligada', t: 'sel', opts: PROFISSOES, se: (e) => !ehMob(e) },
       { k: 'nomeInterno', g: 'No servidor', l: 'Nome interno (MythicMobs)', t: 'text', max: 60, hint: 'Ex.: CapitaoPirata. Sem espaços.' },
       { k: 'skin', g: 'No servidor', l: 'Skin', t: 'text', max: 60, hint: 'Nome do arquivo em plugins/LibsDisguises/Skins, sem .png.' },
