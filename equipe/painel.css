@@ -111,6 +111,8 @@ a.nome:hover{color:var(--gold);text-decoration:underline;text-underline-offset:3
 .login .ico{display:block;color:var(--gold);margin-bottom:14px}
 .login h1{font-size:34px}
 .login form{display:flex;flex-direction:column;gap:14px;margin-top:22px}
+/* tela de entrada: sem menu lateral (vazio e grudado no topo, ele cobria os campos) e sem busca */
+.entrando .corpo{display:block}.entrando #lateral,.entrando .busca{display:none}.entrando main{max-width:none}
 .login .erro{color:var(--bad);min-height:18px;font-size:13px}
 
 #aviso{position:fixed;right:24px;bottom:78px;z-index:30;display:none;max-width:380px;padding:10px 14px;background:#12244a;border-left:3px solid var(--foam);box-shadow:0 6px 20px rgba(0,0,0,.4)}

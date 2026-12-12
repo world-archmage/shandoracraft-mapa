@@ -1,7 +1,7 @@
 'use strict';
 const { TIPOS, STATUS, limpar } = Schema;
 const ORDEM = ['npcs', 'missoes', 'itens'];
-const VERSAO = '20261212f'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
+const VERSAO = '20261212g'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
 const $ = (s) => document.querySelector(s);
 
 /* ---------- utilidades ---------- */
@@ -387,7 +387,7 @@ function datalistAlvos() {
 
 /* ---------- entrada ---------- */
 function entrar(msg) {
-  const c = $('#conteudo'); c.replaceChildren(); $('#lateral').replaceChildren(); $('.corpo').style.display = 'block';
+  const c = $('#conteudo'); c.replaceChildren(); $('#lateral').replaceChildren(); document.body.classList.add('entrando');
   const nome = h('input', { type: 'text', value: localStorage.getItem('sc-autor') || '', autocomplete: 'name', required: true, maxlength: 40 });
   const senha = h('input', { type: 'password', autocomplete: 'current-password', required: true });
   const err = h('div', { class: 'erro', role: 'alert' }, msg || '');
@@ -621,7 +621,7 @@ function editor(c, tipo, existente) {
 
 /* ---------- início: mostra o que já tinha guardado e atualiza pela planilha ---------- */
 async function iniciar() {
-  $('.corpo').style.display = '';
+  document.body.classList.remove('entrando');
   if (!Store.teste && !localStorage.getItem('sc-senha')) return entrar();
   if (!localStorage.getItem('sc-autor')) localStorage.setItem('sc-autor', prompt('Seu nome (aparece na atividade do painel):') || 'desconhecido');
   const cache = Store.teste ? null : localStorage.getItem('sc-cache');
