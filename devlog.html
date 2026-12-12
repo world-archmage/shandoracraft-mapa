@@ -33,9 +33,11 @@ h3{margin:12px 0 0;font-size:15px}
 <li>Sandbox/RPG de One Piece para a comunidade: missões e eventos, profissões, bandos (tripulações), ilhas para conquistar e um arquipélago navegável.</li>
 <li>Regra de ouro: tudo funciona igual para Java e Bedrock. Só lógica do servidor: sem mod, sem resource pack, sem tecla ou tela especial.</li>
 <li>Sem teleporte livre e sem casa para jogadores. Ao morrer o jogador "cai", e só o Médico ressuscita. Cada bando tem um capitão.</li>
-<li>PvP só no alto-mar e em áreas específicas; no mar, perde alguns itens e dinheiro.</li>
+<li>PvP liberado nos mares (com perda de alguns itens e dinheiro). Nas ilhas o PvP fica desligado, menos nas ilhas selvagens e nas vulneráveis. Vai existir um sistema de PK (punição para quem mata outros jogadores).</li>
+<li>Uma ilha tem três estados: selvagem (ninguém a tomou), colonizada (tomada por um bando) e vulnerável (pode ser atacada e a posse roubada por outro bando).</li>
 <li>10 profissões (Capitão, Combatente, Navegador, Atirador, Cozinheiro, Médico, Carpinteiro, Arqueólogo, Músico e Timoneiro). Uma ativa por jogador; troca com espera de uma semana. A raça também troca com espera de uma semana.</li>
-<li>Nível máximo 60; a diferença de nível entre jogador e mob define XP e dano.</li>
+<li>Nível máximo 60; a diferença de nível entre jogador e mob define XP e dano. O jogador também ganha XP ao visitar uma região nova pela primeira vez.</li>
+<li>Mobs nascem só nos pontos colocados à mão. Quanto mais jogadores perto do ponto, e quanto mais jogadores diferentes já visitaram a ilha, mais rápido o mob volta.</li>
 <li>Login com senha a cada entrada. Nether e End ficam de fora por enquanto. Data de lançamento ainda não definida.</li>
 </ul>
 </section>
@@ -60,7 +62,9 @@ h3{margin:12px 0 0;font-size:15px}
 <li>Corpo caído e o trabalho do Médico.</li>
 <li>Bandos, áreas de cada bando e conquista de ilhas.</li>
 <li>Economia completa, minérios em pontos especiais, eventos dos Yonkous e missões.</li>
-<li>Pontos de nascimento de mobs pelo mapa.</li>
+<li>Pontos de nascimento de mobs pelo mapa, com o respawn mais rápido conforme os jogadores por perto e os visitantes da ilha.</li>
+<li>XP por visitar regiões novas.</li>
+<li>Sistema de PK e PvP ligado ou desligado por ilha, conforme o estado dela.</li>
 <li>Testes com jogadores de Bedrock, pré-geração final do mundo e escolha da hospedagem.</li>
 </ul>
 </section>
@@ -75,6 +79,7 @@ h3{margin:12px 0 0;font-size:15px}
 </ul>
 <h3>Conquista de ilhas e bandos</h3>
 <ul>
+<li>O que transforma uma ilha em vulnerável (horário, evento ou ataque declarado), como se conquista e quanto dura a vulnerabilidade.</li>
 <li>Dias e horários em que a bandeira do forte fica vulnerável, duração e como se marca ponto.</li>
 <li>Como ficam aliados, empates e reinício de uma disputa.</li>
 <li>Quanto o bando dono da ilha recebe das vendas dos NPCs e como isso é cobrado.</li>
@@ -82,8 +87,10 @@ h3{margin:12px 0 0;font-size:15px}
 </ul>
 <h3>Morte e PvP</h3>
 <ul>
-<li>Regras de PvP região por região.</li>
+<li>O que o PK faz: marca, recompensa pela cabeça, perda de itens ou dinheiro, e por quanto tempo. Se vale só onde o PvP é restrito ou também nos mares.</li>
+<li>Como o PvP liga e desliga em cada ilha quando o estado dela muda, e como isso convive com "cair em vez de morrer".</li>
 <li>O que se perde ao morrer no mar e como funciona o resgate e o retorno.</li>
+<li>Ideia em avaliação: ao morrer, reaparecer no próprio navio. Falta definir o que acontece se o navio estiver afundado, longe ou destruído, e se é o navio do bando.</li>
 </ul>
 <h3>Profissões e raças</h3>
 <ul>
@@ -95,6 +102,9 @@ h3{margin:12px 0 0;font-size:15px}
 <h3>Nível e combate</h3>
 <ul>
 <li>Como evitar farm de XP em um mesmo ponto.</li>
+<li>XP por visitar regiões: quais regiões contam, quanto XP cada uma dá e se o XP cai com o nível.</li>
+<li>Ideia em avaliação: XP por venda feita, com tempo de espera e proteção contra vender para si mesmo ou para uma segunda conta.</li>
+<li>Ideia em avaliação: poção de bônus de XP, dada pela equipe a quem engaja em roleplay. Falta definir o tamanho e a duração do bônus, como é entregue e se soma com o descanso offline.</li>
 <li>Se os mobs personalizados também ganham vida e dano pelo nível.</li>
 </ul>
 <h3>Economia e navegação</h3>
@@ -135,6 +145,7 @@ h3{margin:12px 0 0;font-size:15px}
 <p class="k">Falta</p>
 <ul>
 <li>Funcionar no Bedrock.</li>
+<li>XP por visitar uma região nova (uma vez por jogador).</li>
 <li>Limite de XP por hora e descanso offline.</li>
 <li>XP de missões (o espaço existe, nada o usa ainda).</li>
 <li>Controle de farm de XP.</li>
@@ -166,6 +177,7 @@ h3{margin:12px 0 0;font-size:15px}
 <p class="k">Falta</p>
 <ul>
 <li>Spawners espalhados pelo mapa todo.</li>
+<li>Respawn mais rápido com mais jogadores perto do ponto e com mais visitantes diferentes na ilha.</li>
 <li>Mais mobs (Yonkous, chefes, mobs de ilha).</li>
 </ul>
 </section>
@@ -258,7 +270,7 @@ h3{margin:12px 0 0;font-size:15px}
 </ul>
 <p class="k">Falta</p>
 <ul>
-<li>Regras de PvP por região.</li>
+<li>Ligar e desligar o PvP por ilha conforme o estado dela (selvagem, colonizada, vulnerável) e liberar o PvP nos mares.</li>
 <li>Áreas de bando e de ilhas conquistadas.</li>
 </ul>
 </section>
@@ -329,7 +341,8 @@ h3{margin:12px 0 0;font-size:15px}
 <ul>
 <li>Profissões (provável plugin nosso).</li>
 <li>Corpo caído e Médico.</li>
-<li>Bandos e conquista de ilhas.</li>
+<li>Bandos e conquista de ilhas, com os estados selvagem, colonizada e vulnerável.</li>
+<li>Sistema de PK.</li>
 <li>Economia completa, minérios em pontos especiais, eventos e missões.</li>
 </ul>
 </section>
