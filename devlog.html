@@ -22,44 +22,88 @@ ul{margin:6px 0 0;padding-left:20px}
 <main>
 <nav><a href="./">← Mapa das ilhas</a></nav>
 <h1>Devlog · ShandoraCraft 2</h1>
-<p class="sub">Servidor Minecraft de One Piece, para Java e Bedrock. Resumo do que já foi feito e do que vem a seguir.</p>
+<p class="sub">Servidor Minecraft de One Piece, para Java e Bedrock. Tudo o que já construímos e o que ainda falta. Atualizado em 12 dez 2026.</p>
 
 <section>
-<h2>12 dez 2026<small>Sistema de nível</small></h2>
+<h2>Mundo e mapa<small>feito</small></h2>
 <ul>
-<li>Nível, XP e dano pela diferença de nível entre jogador e mob (nível máximo 60).</li>
-<li>Nome do mob colorido pela diferença de nível, como no WoW.</li>
-<li>Crítico de queda (1,2×) e headshot de flecha (1,3×).</li>
-<li>Mobs com aparência de jogador (Pirata e Capitão Pirata).</li>
+<li>Arquipélago com 151 ilhas, todas numeradas, criadas por um gerador próprio.</li>
+<li>Distâncias entre as ilhas aprovadas e o mundo já gerado e salvo.</li>
+<li>Mapa interativo (a página inicial deste site) e planilha com os dados de cada ilha.</li>
+<li>Backup completo do servidor feito depois da geração das ilhas.</li>
 </ul>
 </section>
 
 <section>
-<h2>11 dez 2026<small>Servidor e acesso</small></h2>
+<h2>Servidor e acesso<small>feito</small></h2>
 <ul>
-<li>Entrada por senha e suporte a jogadores Bedrock.</li>
-<li>Mundo sem mobs naturais: cada mob é colocado à mão, em lugares escolhidos.</li>
-<li>Mapa interativo com as 151 ilhas (esta página).</li>
+<li>Servidor funcionando para jogadores de Java e de Bedrock, no mesmo mundo.</li>
+<li>Login com senha, pedida a cada entrada, para ninguém entrar com o nome de outro jogador.</li>
+<li>Cargos de Jogador, Moderação e Administração.</li>
+<li>Mensagens dos plugins em português.</li>
+<li>Ferramentas para a equipe: proteção de áreas, edição do mundo, registro de quem mexeu em quê e economia (Berries).</li>
 </ul>
 </section>
 
 <section>
-<h2>Antes<small>Mundo</small></h2>
+<h2>Mobs<small>feito</small></h2>
 <ul>
-<li>Gerador do arquipélago e pré-geração das ilhas.</li>
-<li>Distâncias entre as ilhas aprovadas.</li>
+<li>O mundo não gera nenhum mob sozinho: cada mob é colocado à mão, no lugar certo. Os que existiam foram removidos.</li>
+<li>Mobs personalizados, com vida, ataques e drops próprios.</li>
+<li>Mobs com aparência de jogador (já temos o Pirata e o Capitão Pirata).</li>
+<li>Cada mob tem um nível.</li>
 </ul>
 </section>
 
 <section>
-<h2>A seguir</h2>
+<h2>Nível e combate<small>feito</small></h2>
 <ul>
-<li>Testar tudo no Bedrock.</li>
-<li>Profissões, bandos (tripulações) e conquista de ilhas.</li>
-<li>Missões, eventos e economia.</li>
-<li>Data de lançamento ainda não definida.</li>
+<li>Nível do personagem até o 60, com XP ao derrotar mobs.</li>
+<li>Quanto maior a diferença de nível entre jogador e mob, mais o combate muda: mob muito mais fraco não dá XP nem causa dano, e mob muito mais forte é perigoso.</li>
+<li>O nome do mob muda de cor conforme a diferença de nível para cada jogador, como em WoW (cinza, verde, amarelo, laranja e vermelho).</li>
+<li>Golpe crítico ao atacar em queda e dano extra de headshot com flecha.</li>
+<li>Painel "Estatísticas" na tela com nível, XP, profissão e Berries.</li>
 </ul>
 </section>
+
+<section>
+<h2>Regras já decididas<small>combinado</small></h2>
+<ul>
+<li>Sem teleporte livre e sem casa para jogadores.</li>
+<li>Ao morrer, o jogador "cai" e só o Médico pode ressuscitar.</li>
+<li>Cada bando tem um capitão.</li>
+<li>PvP só no alto-mar e em áreas específicas; no mar, perde alguns itens e dinheiro.</li>
+<li>São 10 profissões: Capitão, Combatente, Navegador, Atirador, Cozinheiro, Médico, Carpinteiro, Arqueólogo, Músico e Timoneiro. Cada jogador tem uma ativa, e a troca tem espera de uma semana.</li>
+<li>A raça também pode ser trocada, com espera de uma semana.</li>
+<li>Nether e End ficam de fora por enquanto.</li>
+</ul>
+</section>
+
+<section>
+<h2>A seguir<small>próximos passos</small></h2>
+<ul>
+<li>Fazer tudo do sistema de nível funcionar também no Bedrock (painel, cores dos nomes e combate).</li>
+<li>Limite de XP por hora e descanso para quem fica offline.</li>
+<li>Profissões, com níveis e habilidades.</li>
+<li>Corpo caído e o trabalho do Médico.</li>
+<li>Bandos (tripulações), áreas de cada bando e conquista de ilhas.</li>
+<li>Economia, minérios em pontos especiais, eventos dos Yonkous e missões.</li>
+<li>Pontos de nascimento de mobs pelo mapa.</li>
+<li>Testes com jogadores de Bedrock e pré-geração final do mundo.</li>
+<li>Escolher a hospedagem do servidor.</li>
+</ul>
+</section>
+
+<section>
+<h2>Ainda em discussão<small>decisões abertas</small></h2>
+<ul>
+<li>Como evitar que jogadores fiquem farmando XP em um mesmo ponto.</li>
+<li>Se os jogadores poderão usar um comando para voltar ao ponto inicial.</li>
+<li>Se os mobs personalizados também ganham vida e dano pelo nível.</li>
+<li>Data de lançamento (ainda não definida).</li>
+</ul>
+</section>
+
 </main>
 </body>
 </html>
