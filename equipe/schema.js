@@ -9,7 +9,7 @@ const TIPOS = {
   npcs: {
     rotulo: 'NPCs e mobs', singular: 'NPC ou mob', novo: 'Novo NPC ou mob',
     campos: [
-      { k: 'nome', g: 'Identificação', l: 'Nome', t: 'text', req: true, max: 60 },
+      { k: 'nome', g: 'Identificação', l: 'Nome', t: 'text', req: true, max: 60, hint: 'Aceita cores com & (use os botões de cor).' },
       { k: 'tipo', g: 'Identificação', l: 'Tipo', t: 'sel', opts: ['Cidadão', 'Comerciante', 'Dá missões', 'Treinador de profissão', 'Mob hostil', 'Chefe'] },
       { k: 'status', g: 'Identificação', l: 'Situação', t: 'sel', opts: STATUS },
       { k: 'nivel', g: 'Identificação', l: 'Nível (ou o mínimo)', t: 'num', int: true, min: 1, max: 60, curto: true, hint: 'De 1 a 60. Vida, dano e XP dos mobs saem do nível.' },
@@ -69,7 +69,7 @@ const TIPOS = {
   itens: {
     rotulo: 'Itens', singular: 'item', novo: 'Novo item',
     campos: [
-      { k: 'nome', g: 'Identificação', l: 'Nome', t: 'text', req: true, max: 80, hint: 'Aceita cores com &, como &6Espada &lDourada.' },
+      { k: 'nome', g: 'Identificação', l: 'Nome', t: 'text', req: true, max: 80, hint: 'Aceita cores com & (use os botões de cor).' },
       { k: 'tipo', g: 'Identificação', curto: true, l: 'Tipo', t: 'sel', opts: ['Arma', 'Armadura', 'Ferramenta', 'Consumível', 'Material', 'Missão ou chave', 'Cosmético', 'Outro'] },
       { k: 'raridade', g: 'Identificação', curto: true, l: 'Raridade', t: 'sel', opts: ['Comum', 'Incomum', 'Raro', 'Épico', 'Lendário'] },
       { k: 'status', g: 'Identificação', curto: true, l: 'Situação', t: 'sel', opts: STATUS },

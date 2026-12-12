@@ -1,7 +1,7 @@
 'use strict';
 const { TIPOS, STATUS, limpar } = Schema;
 const ORDEM = ['npcs', 'missoes', 'itens'];
-const VERSAO = '20261212c'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
+const VERSAO = '20261212d'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
 const $ = (s) => document.querySelector(s);
 
 /* ---------- utilidades ---------- */
@@ -177,6 +177,31 @@ function mc(texto, base) {
     } else buf += texto[i];
   }
   solta(); return raiz;
+}
+
+/* ---------- auxiliar de cores e formatação ---------- */
+const NOME_COR = { 0: 'Preto', 1: 'Azul-escuro', 2: 'Verde-escuro', 3: 'Ciano-escuro', 4: 'Vermelho-escuro', 5: 'Roxo', 6: 'Dourado', 7: 'Cinza', 8: 'Cinza-escuro', 9: 'Azul', a: 'Verde', b: 'Ciano', c: 'Vermelho', d: 'Rosa', e: 'Amarelo', f: 'Branco' };
+const FORMATOS = [['l', 'N', 'Negrito', 'font-weight:700'], ['o', 'I', 'Itálico', 'font-style:italic'], ['n', 'S', 'Sublinhado', 'text-decoration:underline'], ['m', 'T', 'Tachado', 'text-decoration:line-through'], ['k', '?', 'Embaralhado (letras que ficam trocando)', ''], ['r', '↺', 'Limpar cor e formato daqui para frente', '']];
+// Envolve o campo com a barra de cores; insere o código onde está o cursor (ou ao redor do texto selecionado) e mostra a prévia.
+function comCores(campo, aoMudar) {
+  const prev = h('div', { class: 'cores-prev' });
+  const atualiza = () => { prev.replaceChildren(campo.value.trim() ? mc(campo.value, '#fff') : h('span', { class: 'muted' }, 'A prévia aparece aqui.')); };
+  const poe = (cod) => {
+    const a = campo.selectionStart ?? campo.value.length, b = campo.selectionEnd ?? a, sel = campo.value.slice(a, b);
+    const novo = sel && cod !== 'r' ? `&${cod}${sel}&r` : `&${cod}`;
+    if (campo.maxLength > 0 && campo.value.length - sel.length + novo.length > campo.maxLength) return;
+    campo.value = campo.value.slice(0, a) + novo + campo.value.slice(b);
+    const pos = a + (sel && cod !== 'r' ? novo.length : 2); campo.focus(); campo.setSelectionRange(pos, pos);
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const botao = (cod, rotulo, dica, estilo) => h('button', { type: 'button', class: 'cor-bt', title: `${dica}  (&${cod})`, 'aria-label': dica, style: estilo, onmousedown: (ev) => ev.preventDefault(), onclick: () => poe(cod) }, rotulo);
+  const barra = h('div', { class: 'cores-barra' },
+    h('div', { class: 'cores-paleta' }, Object.keys(COR).map((c) => botao(c, '', NOME_COR[c], `background:${COR[c]}`))),
+    h('div', { class: 'cores-fmt' }, FORMATOS.map(([c, r, d, e]) => botao(c, r, d, e))));
+  campo.addEventListener('input', () => { atualiza(); aoMudar && aoMudar(); });
+  atualiza();
+  return h('div', { class: 'cores' }, barra, campo, prev,
+    h('p', { class: 'muted cores-dica' }, 'Selecione um trecho e clique numa cor para pintar só ele; sem seleção, vale daqui para frente. A cor vem antes do formato (ex.: &6&lOuro). Cada cor nova apaga os formatos anteriores.'));
 }
 const COR_RARIDADE = { Comum: '#fff', Incomum: '#5f5', Raro: '#55f', Épico: '#a0a', Lendário: '#fa0' };
 
@@ -383,6 +408,13 @@ function editor(c, tipo, existente) {
 
   const ctl = (ch, obj, redesenha) => {
     const val = obj[ch.k], set = (v, re) => { obj[ch.k] = v; muda(); if (re) redesenha(); };
+    if ((ch.t === 'text' || ch.t === 'area') && /cores com &/.test(ch.hint || '')) {
+      const campo = ch.t === 'text'
+        ? h('input', { type: 'text', value: val || '', maxlength: ch.max })
+        : h('textarea', { maxlength: ch.max || 4000 }, val || '');
+      campo.addEventListener('input', () => { set(campo.value); if (ch.k === 'nome' && !existente) titulo.textContent = semCor(campo.value) || T.novo; });
+      return comCores(campo);
+    }
     if (ch.t === 'text') return h('input', { type: 'text', value: val || '', maxlength: ch.max, list: ch.dica ? 'dl-alvos' : null, oninput: (ev) => { set(ev.target.value); if (ch.k === 'nome' && !existente) titulo.textContent = semCor(ev.target.value) || T.novo; } });
     if (ch.t === 'area') return h('textarea', { maxlength: ch.max || 4000, oninput: (ev) => set(ev.target.value) }, val || '');
     if (ch.t === 'num') return h('input', { type: 'number', value: val ?? '', min: ch.min, max: ch.max, step: ch.int ? 1 : 'any', oninput: (ev) => set(ev.target.value === '' ? null : Number(ev.target.value)) });
