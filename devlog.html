@@ -17,15 +17,16 @@
 <script>fetch("api/ping").then(function(r){if(r.ok)document.getElementById("lkEquipe").hidden=false}).catch(function(){})</script>
 <main>
 <h1>Devlog · ShandoraCraft 2</h1>
-<p class="sub">Servidor Minecraft de One Piece, para Java e Bedrock. Atualizado em 12 dez 2026.</p>
+<p class="sub">Servidor Minecraft de One Piece, para Java e Bedrock. Atualizado em 13 dez 2026.</p>
 
 <section>
 <h2>O projeto e as decisões<small>resumo</small></h2>
 <ul>
 <li>Sandbox/RPG de One Piece para a comunidade: missões e eventos, profissões, bandos (tripulações), ilhas para conquistar e um arquipélago navegável.</li>
-<li>Regra de ouro: tudo funciona igual para Java e Bedrock. Só lógica do servidor: sem mod, sem resource pack, sem tecla ou tela especial.</li>
+<li>Regra de ouro: tudo funciona igual para Java e Bedrock. Só lógica do servidor: sem mod, sem resource pack, sem tecla ou tela especial. A única exceção liberada é um pacote de texturas e sons para o sistema do Músico, com versão para Java e para Bedrock.</li>
 <li>Sem teleporte livre, sem casa e sem comando de spawn para jogadores. O mundo é todo liberado desde o início, e o nível do jogador é que controla até onde ele aguenta ir. Ao morrer o jogador "cai", e só o Médico ressuscita. Cada bando tem um capitão.</li>
 <li>PvP liberado nos mares (com perda de alguns itens e dinheiro). Nas ilhas o PvP fica desligado, menos nas ilhas selvagens e nas vulneráveis. Vai existir um sistema de PK (punição para quem mata outros jogadores).</li>
+<li>Conquista de áreas: só quem está num bando pode capturar, e a vitória fica com o bando, não com o jogador.</li>
 <li>Uma ilha tem três estados: selvagem (ninguém a tomou), colonizada (tomada por um bando) e vulnerável (aberta a ataque, pode ser tomada por outro bando). A vulnerabilidade será agendada, no estilo captura de bandeira, e dura 1 hora ou até a ilha ser dominada.</li>
 <li>10 profissões (Capitão, Combatente, Navegador, Atirador, Cozinheiro, Médico, Carpinteiro, Arqueólogo, Músico e Timoneiro). Uma ativa por jogador; troca com espera de uma semana. A raça também troca com espera de uma semana.</li>
 <li>Nível máximo 60; a diferença de nível entre jogador e mob define XP e dano. O jogador também ganha XP ao visitar uma região nova pela primeira vez.</li>
@@ -42,7 +43,12 @@
 <li>Mundo sem mobs naturais; mobs colocados à mão, com vida, ataques, drops e nível próprios, e alguns com aparência de jogador (Pirata e Capitão Pirata).</li>
 <li>Nível até o 60 com XP; combate pela diferença de nível; cor do nome do mob por nível (como em WoW); crítico de queda e headshot com flecha; painel "Estatísticas" na tela. Tudo isso já funciona no Java.</li>
 <li>Painel da equipe (uso interno) para cadastrar NPCs, mobs, missões e itens, com tudo salvo numa planilha e acesso por senha da equipe. Mostra como cada coisa fica no jogo: o item com o ícone e a descrição colorida, o NPC com a skin em 3D e o nome em cima da cabeça, a força dos mobs pelo nível e o cartão de cada missão. Tem escolha do item base pelos ícones do Minecraft, ajuda para colorir nomes e envio da skin dos NPCs.</li>
-<li>Ferramentas da equipe: proteção de áreas, edição do mundo, registro de quem mexeu em quê e economia (Berries).</li>
+<li>Bandos: criar um bando, convidar, cargos (capitão, oficial, tripulante), cofre, baú compartilhado, aliados e inimigos, chat do bando e ranking.</li>
+<li>Conquista de áreas: evento em que os bandos disputam uma área. Só quem está num bando captura; o placar, o holograma e o anúncio mostram o bando que está dominando e o que venceu. Já foi testado no jogo.</li>
+<li>Economia instalada: dinheiro dos jogadores, lojas em menu e lojas de baú dos próprios jogadores. As lojas prontas do plugin ficaram desligadas até definirmos os preços.</li>
+<li>NPCs com diálogo e missões, com uma missão de exemplo funcionando (o Marujo Bêbado).</li>
+<li>Todos os plugins novos traduzidos para o português.</li>
+<li>Ferramentas da equipe: proteção de áreas, edição do mundo e registro de quem mexeu em quê.</li>
 </ul>
 </section>
 
@@ -53,8 +59,8 @@
 <li>Limite de XP por hora e descanso para quem fica offline.</li>
 <li>Profissões, com níveis e habilidades, e as raças.</li>
 <li>Corpo caído e o trabalho do Médico.</li>
-<li>Bandos, áreas de cada bando e conquista de ilhas.</li>
-<li>Economia completa, minérios em pontos especiais, eventos dos Yonkous e missões.</li>
+<li>Posse de ilha: ligar a conquista aos estados da ilha (selvagem, colonizada, vulnerável) e às áreas de cada bando.</li>
+<li>Preços e lojas da economia, minérios que reaparecem em pontos especiais, eventos dos Yonkous e o catálogo de missões.</li>
 <li>Pontos de nascimento de mobs pelo mapa, com o respawn mais rápido conforme os jogadores por perto e os visitantes da ilha.</li>
 <li>XP por visitar regiões novas.</li>
 <li>Sistema de PK e PvP ligado ou desligado por ilha, conforme o estado dela.</li>
@@ -76,6 +82,8 @@
 <li>Como ficam aliados, empates e reinício de uma disputa.</li>
 <li>Quanto o bando dono da ilha recebe das vendas dos NPCs e como isso é cobrado.</li>
 <li>Direitos de visitantes e regras das áreas de cada bando.</li>
+<li>Se os bandos terão bases com teleporte: o plugin de bandos tem, e isso vai contra a regra de não ter casa nem teleporte.</li>
+<li>Como o dinheiro das ilhas chega ao cofre do bando dono.</li>
 </ul>
 <h3>Morte e PvP</h3>
 <ul>
@@ -139,6 +147,122 @@
 <li>Limite de XP por hora e descanso offline.</li>
 <li>XP de missões (o espaço existe, nada o usa ainda).</li>
 <li>Controle de farm de XP.</li>
+</ul>
+</section>
+
+<section>
+<h2>ShandoraIntegracao (nosso)</h2>
+<p class="d">Plugin feito por nós para ligar outros plugins entre si. Cada ligação funciona sozinha: se faltar um plugin, só ela desliga.</p>
+<p class="k">Já configurado</p>
+<ul>
+<li>Liga a conquista de áreas aos bandos: só quem está num bando captura, e a captura e a vitória contam para o bando.</li>
+<li>Avisa o jogador sem bando que ele precisa entrar em um para capturar.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Novas ligações conforme os sistemas forem surgindo (por exemplo, posse de ilha).</li>
+</ul>
+</section>
+
+<section>
+<h2>AxoKoth</h2>
+<p class="d">Cria eventos de conquista: uma área que os jogadores precisam dominar por um tempo para vencer. Para o jogador aparece como "Conquista".</p>
+<p class="k">Já configurado</p>
+<ul>
+<li>Conquista por bando, com placar, holograma, barra de tempo e seta apontando para a área.</li>
+<li>Anúncios de início, fim e vencedor, tudo em português.</li>
+<li>Sem teleporte até a área para os jogadores.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Criar as áreas de conquista das ilhas e os horários agendados.</li>
+<li>Definir os prêmios (hoje vão só para quem fechou a captura).</li>
+<li>Ligar a vitória à posse da ilha.</li>
+<li>Traduzir os menus de administração.</li>
+</ul>
+</section>
+
+<section>
+<h2>Donut Teams</h2>
+<p class="d">Cuida dos bandos: criação, convites, cargos, cofre, baú, aliados e inimigos.</p>
+<p class="k">Já configurado</p>
+<ul>
+<li>Bandos com capitão, oficiais e tripulantes.</li>
+<li>Cofre e baú do bando, chat do bando e dos aliados, ranking.</li>
+<li>Tudo em português.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Decidir o que fazer com as bases do bando com teleporte.</li>
+<li>Ligar o bando à posse das ilhas e aos impostos.</li>
+</ul>
+</section>
+
+<section>
+<h2>OpenEco</h2>
+<p class="d">Guarda o dinheiro dos jogadores e cuida de pagamentos entre eles.</p>
+<p class="k">Já configurado</p>
+<ul>
+<li>Saldo, pagamentos, histórico e ranking dos mais ricos, em português.</li>
+<li>É o dinheiro usado pelas lojas e pelo cofre dos bandos.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Definir de onde o dinheiro entra e para onde sai.</li>
+</ul>
+</section>
+
+<section>
+<h2>EconomyShopGUI</h2>
+<p class="d">Lojas em menu, para comprar e vender itens com os NPCs.</p>
+<p class="k">Já configurado</p>
+<ul>
+<li>Instalado em português, com as lojas prontas desligadas.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Montar as lojas e os preços.</li>
+</ul>
+</section>
+
+<section>
+<h2>QuickShop-Hikari</h2>
+<p class="d">Lojas dos próprios jogadores: um baú com placa que compra ou vende itens.</p>
+<p class="k">Já configurado</p>
+<ul>
+<li>Instalado em português e ligado ao dinheiro do servidor.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Definir a taxa das lojas e para onde ela vai.</li>
+</ul>
+</section>
+
+<section>
+<h2>DeluxeMenus</h2>
+<p class="d">Permite criar menus próprios em forma de baú.</p>
+<p class="k">Já configurado</p>
+<ul>
+<li>Instalado.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Criar os menus do servidor.</li>
+</ul>
+</section>
+
+<section>
+<h2>Citizens e BetonQuest</h2>
+<p class="d">Citizens cria os NPCs; BetonQuest cuida dos diálogos, do diário e dos objetivos das missões.</p>
+<p class="k">Já configurado</p>
+<ul>
+<li>NPCs com skin própria e diálogo em menu, que funciona no Java e no Bedrock.</li>
+<li>Missão de exemplo funcionando, com recompensa em XP e tela de missões.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Transformar os cadastros do painel da equipe em missões no jogo.</li>
+<li>O catálogo de missões.</li>
 </ul>
 </section>
 
@@ -267,11 +391,10 @@
 
 <section>
 <h2>EssentialsX (com Spawn e Chat)</h2>
-<p class="d">Conjunto de comandos básicos do servidor, chat, ponto inicial e economia.</p>
+<p class="d">Conjunto de comandos básicos do servidor, chat e ponto inicial.</p>
 <p class="k">Já configurado</p>
 <ul>
 <li>Comandos básicos, chat e ponto inicial.</li>
-<li>Economia em Berries.</li>
 <li>Mensagens em português.</li>
 </ul>
 <p class="k">Falta</p>
@@ -331,9 +454,10 @@
 <ul>
 <li>Profissões (provável plugin nosso).</li>
 <li>Corpo caído e Médico.</li>
-<li>Bandos e conquista de ilhas, com os estados selvagem, colonizada e vulnerável.</li>
+<li>Posse de ilha, com os estados selvagem, colonizada e vulnerável.</li>
 <li>Sistema de PK.</li>
-<li>Economia completa, minérios em pontos especiais, eventos e missões.</li>
+<li>Minérios que reaparecem em pontos especiais (o plugin escolhido não existe para esta versão do Minecraft).</li>
+<li>Eventos dos Yonkous.</li>
 </ul>
 </section>
 
