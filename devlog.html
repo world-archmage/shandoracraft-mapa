@@ -49,7 +49,8 @@
 <li>NPCs com diálogo e missões, com uma missão de exemplo funcionando (o Marujo Bêbado).</li>
 <li>Todos os plugins novos traduzidos para o português.</li>
 <li>Ferramentas da equipe: proteção de áreas, edição do mundo e registro de quem mexeu em quê.</li>
-<li>Dungeons instanciadas: o plano está decidido e a primeira ferramenta do construtor (criar e entrar no mundo onde a dungeon é montada) está no servidor, em teste.</li>
+<li>Dungeons instanciadas: o plugin está completo para teste e a dungeon de teste já está montada. O grupo se reúne numa região (ou fala com um NPC), espera na sala de espera e entra numa cópia própria, com monstros e chefe. Ao matar o chefe, uma contagem leva todos de volta. Aprovado nos testes do construtor; falta a equipe testar.</li>
+<li>Esqueleto das Ruínas (comum e elite): sempre nível 10, ficam parados até verem um jogador, perseguem e voltam ao lugar de origem quando perdem o alvo.</li>
 </ul>
 </section>
 
@@ -65,7 +66,7 @@
 <li>Pontos de nascimento de mobs pelo mapa, com o respawn mais rápido conforme os jogadores por perto e os visitantes da ilha.</li>
 <li>XP por visitar regiões novas.</li>
 <li>Sistema de PK e PvP ligado ou desligado por ilha, conforme o estado dela.</li>
-<li>Dungeons instanciadas: cópia da dungeon para cada grupo, monstros e chefe, contagem de saída e cooldown de entrada.</li>
+<li>Dungeons instanciadas: teste da equipe, teste no Bedrock, proteção da arena contra construção e as dungeons de verdade (só existe a de teste).</li>
 <li>Testes com jogadores de Bedrock (no momento não dá para testar) e escolha da hospedagem.</li>
 </ul>
 </section>
@@ -171,22 +172,29 @@
 <p class="d">Plugin feito por nós para dungeons instanciadas: cada grupo joga numa cópia própria da dungeon e nunca encontra outro grupo.</p>
 <p class="k">Já decidido</p>
 <ul>
-<li>Grupos de 4 a 10 jogadores, de qualquer bando, cada um confirmando a entrada. O número de jogadores define a dificuldade.</li>
+<li>Grupos de 4 a 10 jogadores, de qualquer bando, cada um confirmando a entrada. Cada jogador acima de 4 soma 1 nível aos monstros (com 10 jogadores, +6).</li>
 <li>Os monstros e o chefe soltam itens no chão. Quando o chefe cai, uma contagem na tela leva todos de volta ao lugar de onde vieram.</li>
-<li>Depois de concluir, a dungeon fica trancada por um tempo para aquele jogador, e o tempo depende do nível da dungeon.</li>
-<li>Até 3 cópias ao mesmo tempo de cada dungeon.</li>
-<li>Quem cai espera 10 segundos e pode renascer no início da dungeon; só o Médico levanta o jogador no mesmo lugar.</li>
+<li>O tempo de espera para entrar de novo começa quando o jogador entra, concluindo ou não, e depende do nível da dungeon. Isso impede entrar e sair para repetir a dungeon.</li>
+<li>Cada dungeon tem um tempo máximo: 60 minutos até o nível 30 e 120 minutos do 31 ao 60. Acabado o tempo, todos voltam e a cópia é apagada.</li>
+<li>Até 3 cópias ao mesmo tempo de cada dungeon. Quem sai do jogo lá dentro tem 5 minutos para voltar.</li>
+<li>Quem cai não morre: espera 10 segundos e pode renascer no início da dungeon; só o Médico levanta o jogador no mesmo lugar.</li>
+<li>Dá para sair antes de concluir pela entrada da dungeon, mas o tempo de espera continua contando.</li>
 </ul>
 <p class="k">Já feito</p>
 <ul>
-<li>As regras de grupo, dificuldade, tempo de espera e limite de cópias, com testes automáticos.</li>
-<li>Comandos do construtor para criar o mundo vazio de uma dungeon (com uma plataforma para começar), entrar nele em modo criativo e sair salvando.</li>
+<li>Comandos do construtor: criar o mundo vazio da dungeon, entrar nele, marcar com uma varinha própria a entrada, os pontos dos monstros, o chefe e a saída (escolhendo o monstro num menu), e definir o nível da dungeon.</li>
+<li>Cópia da dungeon para cada grupo, apagada no fim; vários grupos ao mesmo tempo.</li>
+<li>Entrada por uma região fixa (ficar parado 5 segundos) ou falando com um NPC; pergunta de confirmação e sala de espera onde cada um clica em "Pronto".</li>
+<li>Monstros e chefe criados ao abrir a dungeon (sem renascer), com nível pelo tamanho do grupo.</li>
+<li>Chefe morto conclui a dungeon com contagem na tela; tempo máximo com aviso; tempo de espera por jogador; saída pela entrada.</li>
+<li>Queda no lugar da morte, com o Médico levantando e menu para renascer.</li>
+<li>Painel "Estatísticas" igual ao do mundo normal dentro das dungeons.</li>
 </ul>
 <p class="k">Falta</p>
 <ul>
-<li>Copiar a dungeon para cada grupo e apagar a cópia no fim, levar o grupo para dentro e para fora, criar os monstros e o chefe, a confirmação de entrada, a contagem final e o tempo de espera por jogador.</li>
-<li>Testar a troca de mundo com mods gráficos no Mac; se for instável, as cópias ficam no mesmo mundo, lado a lado.</li>
-<li>Testar no Bedrock.</li>
+<li>A equipe testar a dungeon de teste e testar no Bedrock (os menus ainda não foram vistos por um jogador de Bedrock).</li>
+<li>Decidir se a arena deve impedir quebrar e colocar blocos, o que fazer com o totem da imortalidade e se a região de saída marcada terá uma função.</li>
+<li>Montar as dungeons de verdade e definir os tempos de espera de cada nível.</li>
 </ul>
 </section>
 
