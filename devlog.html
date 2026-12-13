@@ -49,6 +49,7 @@
 <li>NPCs com diálogo e missões, com uma missão de exemplo funcionando (o Marujo Bêbado).</li>
 <li>Todos os plugins novos traduzidos para o português.</li>
 <li>Ferramentas da equipe: proteção de áreas, edição do mundo e registro de quem mexeu em quê.</li>
+<li>Dungeons instanciadas: o plano está decidido e a primeira ferramenta do construtor (criar e entrar no mundo onde a dungeon é montada) está no servidor, em teste.</li>
 </ul>
 </section>
 
@@ -64,6 +65,7 @@
 <li>Pontos de nascimento de mobs pelo mapa, com o respawn mais rápido conforme os jogadores por perto e os visitantes da ilha.</li>
 <li>XP por visitar regiões novas.</li>
 <li>Sistema de PK e PvP ligado ou desligado por ilha, conforme o estado dela.</li>
+<li>Dungeons instanciadas: cópia da dungeon para cada grupo, monstros e chefe, contagem de saída e cooldown de entrada.</li>
 <li>Testes com jogadores de Bedrock (no momento não dá para testar) e escolha da hospedagem.</li>
 </ul>
 </section>
@@ -161,6 +163,30 @@
 <p class="k">Falta</p>
 <ul>
 <li>Novas ligações conforme os sistemas forem surgindo (por exemplo, posse de ilha).</li>
+</ul>
+</section>
+
+<section>
+<h2>ShandoraDungeons (nosso, em desenvolvimento)</h2>
+<p class="d">Plugin feito por nós para dungeons instanciadas: cada grupo joga numa cópia própria da dungeon e nunca encontra outro grupo.</p>
+<p class="k">Já decidido</p>
+<ul>
+<li>Grupos de 4 a 10 jogadores, de qualquer bando, cada um confirmando a entrada. O número de jogadores define a dificuldade.</li>
+<li>Os monstros e o chefe soltam itens no chão. Quando o chefe cai, uma contagem na tela leva todos de volta ao lugar de onde vieram.</li>
+<li>Depois de concluir, a dungeon fica trancada por um tempo para aquele jogador, e o tempo depende do nível da dungeon.</li>
+<li>Até 3 cópias ao mesmo tempo de cada dungeon.</li>
+<li>Quem cai espera 10 segundos e pode renascer no início da dungeon; só o Médico levanta o jogador no mesmo lugar.</li>
+</ul>
+<p class="k">Já feito</p>
+<ul>
+<li>As regras de grupo, dificuldade, tempo de espera e limite de cópias, com testes automáticos.</li>
+<li>Comandos do construtor para criar o mundo vazio de uma dungeon (com uma plataforma para começar), entrar nele em modo criativo e sair salvando.</li>
+</ul>
+<p class="k">Falta</p>
+<ul>
+<li>Copiar a dungeon para cada grupo e apagar a cópia no fim, levar o grupo para dentro e para fora, criar os monstros e o chefe, a confirmação de entrada, a contagem final e o tempo de espera por jogador.</li>
+<li>Testar a troca de mundo com mods gráficos no Mac; se for instável, as cópias ficam no mesmo mundo, lado a lado.</li>
+<li>Testar no Bedrock.</li>
 </ul>
 </section>
 
