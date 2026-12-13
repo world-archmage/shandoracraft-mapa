@@ -1,7 +1,7 @@
 'use strict';
 const { TIPOS, STATUS, limpar } = Schema;
 const ORDEM = ['npcs', 'missoes', 'itens'];
-const VERSAO = '20261212g'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
+const VERSAO = '20261213a'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
 const $ = (s) => document.querySelector(s);
 
 /* ---------- utilidades ---------- */
@@ -245,7 +245,7 @@ const COR_RARIDADE = { Comum: '#fff', Incomum: '#5f5', Raro: '#55f', Épico: '#a
 
 
 /* ---------- prévias no jogo (painel lateral do editor) ---------- */
-const TABELA_MOB = { vida1: 5, vidaNivel: 15, dano1: 2, danoNivel: 0.3, eliteVida: 3, eliteDano: 1.5, eliteXp: 2 }; // igual ao rpg/src/main/resources/config.yml (mobs.tabela)
+const TABELA_MOB = { vida1: 5, vidaNivel: 15, dano1: 2, danoNivel: 0.3, eliteVida: 1.5, eliteDano: 1.5, eliteXp: 2 }; // igual ao rpg/src/main/resources/config.yml (mobs.tabela)
 const num1 = (v) => (Math.round(v * 10) / 10).toLocaleString('pt-BR');
 function previa(tipo, e) {
   const sec = h('section', { class: 'previa' }, h('h4', {}, 'Prévia no jogo'));
