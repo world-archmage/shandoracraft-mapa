@@ -92,6 +92,7 @@ a.nome:hover{color:var(--gold);text-decoration:underline;text-underline-offset:3
 .linhas{display:flex;flex-direction:column;gap:8px}
 .linha{display:flex;gap:8px;align-items:flex-end;padding-left:12px;border-left:2px solid var(--line)}
 .linha>div{flex:1;min-width:0}.linha>div.p{flex:.55}
+.linha.larga{flex-wrap:wrap;row-gap:10px}.linha.larga>div{flex:1 1 110px}.linha.larga>div.p{flex:1 1 90px}
 .linha small{display:block;margin-bottom:3px;font-size:11px;color:#6f84ab}
 .linha .btn{width:34px;padding:0;flex:none}
 

@@ -5,6 +5,74 @@ const STATUS = ['Rascunho', 'Em revisão', 'Aprovado', 'Implementado'];
 const PROFISSOES = ['Capitão', 'Combatente', 'Navegador', 'Atirador', 'Cozinheiro', 'Médico', 'Carpinteiro', 'Arqueólogo', 'Músico', 'Timoneiro'];
 const ehMob = (e) => e.tipo === 'Mob hostil' || e.tipo === 'Chefe';
 
+// Campos só dos mobs. Os nomes seguem o mobs.yml do ShandoraMobs (em camelCase) para o conversor futuro ficar direto; as listas de nomes válidos vêm do catalogo-mm.js.
+const CAT = root.CATALOGO_MM || {};
+const ehEsfera = (e) => /^(SLIME|MAGMA_CUBE)$/.test(String(e.entidade || '').toUpperCase());
+const aMao = (e) => ehMob(e) && e.foraTabela === true;
+const CAMPOS_MOB = [
+  { k: 'tamanhoMin', g: 'Corpo', l: 'Tamanho mínimo', t: 'num', int: true, min: 1, max: 127, curto: true, se: (e) => ehMob(e) && ehEsfera(e), hint: 'Só slime e magma cube: o tamanho vai de acordo com o nível sorteado (precisa de faixa de nível).' },
+  { k: 'tamanhoMax', g: 'Corpo', l: 'Tamanho máximo', t: 'num', int: true, min: 1, max: 127, curto: true, se: (e) => ehMob(e) && ehEsfera(e) },
+  { k: 'armadura', g: 'Corpo', l: 'Armadura', t: 'num', min: 0, max: 100, curto: true, se: ehMob },
+  { k: 'equipamento', g: 'Corpo', l: 'Equipamento', t: 'list', max: 6, se: ehMob, f: [
+    { k: 'item', l: 'Item', t: 'material' },
+    { k: 'posicao', l: 'Posição', t: 'sel', opts: (CAT.slots || ['HAND', 'OFFHAND', 'HEAD', 'CHEST', 'LEGS', 'FEET']) } ] },
+  { k: 'parado', g: 'Comportamento', l: 'Parado', t: 'bool', curto: true, se: ehMob, hint: 'Não anda (velocidade 0).' },
+  { k: 'semSol', g: 'Comportamento', l: 'Não queima ao sol', t: 'bool', curto: true, se: ehMob },
+  { k: 'velocidade', g: 'Comportamento', l: 'Velocidade', t: 'num', min: 0, max: 2, curto: true, se: ehMob, hint: '0 a 2 (o vanilla é uns 0,25).' },
+  { k: 'alcance', g: 'Comportamento', l: 'Alcance de perseguição', t: 'num', min: 1, max: 128, curto: true, se: ehMob, hint: 'Em blocos.' },
+  { k: 'ia', g: 'Comportamento', l: 'IA pronta', t: 'sel', opts: ['guarda'], se: ehMob, hint: 'Guarda: persegue quem entra no alcance e volta ao ponto de nascimento. Não combina com objetivos/alvos à mão nem com "parado".' },
+  { k: 'objetivosIa', g: 'Comportamento', l: 'Objetivos de IA (à mão)', t: 'list', max: 20, se: ehMob, f: [{ k: 'linha', l: 'Objetivo', t: 'text', max: 200, sug: 'dl-ia-objetivos' }] },
+  { k: 'alvosIa', g: 'Comportamento', l: 'Alvos de IA (à mão)', t: 'list', max: 10, se: ehMob, f: [{ k: 'linha', l: 'Alvo', t: 'text', max: 100, sug: 'dl-ia-alvos' }] },
+  { k: 'evitar', g: 'Comportamento', l: 'Por onde não anda', t: 'list', max: 10, se: ehMob, f: [
+    { k: 'tipo', l: 'Tipo de terreno', t: 'text', max: 40, maiusc: true, re: /^[A-Z_]+$/, sug: 'dl-evitar' },
+    { k: 'valor', l: 'Valor', t: 'num', min: -1, max: 1 } ] },
+  { k: 'foraTabela', g: 'Combate', l: 'Vida e dano à mão', t: 'bool', se: ehMob, redesenha: true, hint: 'Marcado: fora da tabela do ShandoraRPG (chefe com valores próprios). Desmarcado: vida, dano e XP saem do nível.' },
+  { k: 'vida', g: 'Combate', l: 'Vida', t: 'num', min: 0.5, max: 1e6, curto: true, se: aMao },
+  { k: 'dano', g: 'Combate', l: 'Dano', t: 'num', min: 0, max: 1e6, curto: true, se: aMao },
+  { k: 'modificadoresDano', g: 'Combate', l: 'Modificadores de dano', t: 'list', max: 20, se: ehMob, f: [
+    { k: 'causa', l: 'Causa', t: 'text', max: 40, maiusc: true, re: /^[A-Z_]+$/, sug: 'dl-causas' },
+    { k: 'multiplicador', l: 'Multiplicador', t: 'num', min: 0, max: 100 } ] },
+  { k: 'habilidades', g: 'Combate', l: 'Habilidades (Skills)', t: 'list', max: 30, se: ehMob, f: [{ k: 'linha', l: 'Linha do MythicMobs', t: 'text', max: 300 }] },
+  { k: 'faccao', g: 'Combate', l: 'Facção', t: 'text', max: 40, se: ehMob },
+  { k: 'montaria', g: 'Combate', l: 'Montaria', t: 'text', max: 60, se: ehMob, hint: 'Nome interno de outro mob.' },
+  { k: 'escondido', g: 'Combate', l: 'Escondido', t: 'bool', se: ehMob, hint: 'Hidden do MythicMobs: invisível a quem não está no mesmo grupo de visibilidade.' },
+  { k: 'mensagensMorte', g: 'Combate', l: 'Mensagens de morte', t: 'list', max: 10, se: ehMob, f: [{ k: 'texto', l: 'Texto', t: 'text', max: 300 }] },
+  { k: 'barraChefeAtiva', g: 'Apresentação', l: 'Barra de chefe', t: 'bool', curto: true, se: ehMob },
+  { k: 'barraChefeTitulo', g: 'Apresentação', l: 'Título da barra', t: 'text', max: 100, cores: true, se: ehMob },
+  { k: 'barraChefeCor', g: 'Apresentação', l: 'Cor da barra', t: 'sel', opts: ['PINK', 'BLUE', 'RED', 'GREEN', 'YELLOW', 'PURPLE', 'WHITE'], curto: true, se: ehMob },
+  { k: 'barraChefeEstilo', g: 'Apresentação', l: 'Estilo da barra', t: 'sel', opts: ['SOLID', 'SEGMENTED_6', 'SEGMENTED_10', 'SEGMENTED_12', 'SEGMENTED_20'], curto: true, se: ehMob },
+  { k: 'barraChefeAlcance', g: 'Apresentação', l: 'Alcance da barra', t: 'num', min: 1, max: 256, curto: true, se: ehMob, hint: 'Em blocos.' },
+  { k: 'barraVidaAtiva', g: 'Apresentação', l: 'Barra de vida', t: 'bool', curto: true, se: ehMob },
+  { k: 'barraVidaDeslocamento', g: 'Apresentação', l: 'Altura da barra de vida', t: 'num', min: -10, max: 10, curto: true, se: ehMob },
+  { k: 'placaNomeAtiva', g: 'Apresentação', l: 'Placa de nome', t: 'bool', curto: true, se: ehMob },
+  { k: 'placaNomeDeslocamento', g: 'Apresentação', l: 'Altura da placa', t: 'num', min: -10, max: 10, curto: true, se: ehMob },
+  { k: 'placaNomeEscala', g: 'Apresentação', l: 'Escala da placa', t: 'num', min: 0.1, max: 10, curto: true, se: ehMob },
+  { k: 'moduloAmeaca', g: 'Apresentação', l: 'Tabela de ameaça', t: 'bool', curto: true, se: ehMob, hint: 'Module ThreatTable.' },
+  { k: 'moduloImunidade', g: 'Apresentação', l: 'Tabela de imunidade', t: 'bool', curto: true, se: ehMob, hint: 'Module ImmunityTable.' },
+  { k: 'opcoes', g: 'Avançado (MythicMobs)', l: 'Opções (Options)', t: 'list', max: 40, se: ehMob, f: [
+    { k: 'opcao', l: 'Opção', t: 'text', max: 40, sug: 'dl-opcoes' },
+    { k: 'valor', l: 'Valor', t: 'text', max: 60 } ], hint: 'Nome oficial do MythicMobs (Glowing, KnockbackResistance, Size...). AlwaysShowName e PreventOtherDrops já ficam ligados sozinhos; parado, velocidade, alcance e "não queima" têm campo próprio.' },
+  { k: 'variaveis', g: 'Avançado (MythicMobs)', l: 'Variáveis', t: 'list', max: 20, se: ehMob, f: [
+    { k: 'nome', l: 'Nome', t: 'text', max: 40 }, { k: 'valor', l: 'Valor', t: 'text', max: 100 } ] },
+  { k: 'spawners', g: 'Spawners', l: 'Spawners deste mob', t: 'list', max: 40, larga: true, se: ehMob, f: [
+    { k: 'nome', l: 'Nome', t: 'text', max: 40 },
+    { k: 'mundo', l: 'Mundo', t: 'text', max: 60 },
+    { k: 'x', l: 'X', t: 'num', int: true, min: -30000, max: 30000 }, { k: 'y', l: 'Y', t: 'num', int: true, min: -64, max: 400 }, { k: 'z', l: 'Z', t: 'num', int: true, min: -30000, max: 30000 },
+    { k: 'yaw', l: 'Yaw', t: 'num', min: -360, max: 360 }, { k: 'pitch', l: 'Pitch', t: 'num', min: -90, max: 90 },
+    { k: 'grupo', l: 'Grupo', t: 'text', max: 40 },
+    { k: 'maxmobs', l: 'Máx. de mobs', t: 'num', int: true, min: 1, max: 100 },
+    { k: 'mobsperspawn', l: 'Mobs por vez', t: 'num', int: true, min: 1, max: 100 },
+    { k: 'warmup', l: 'Renasce em (s)', t: 'num', min: 0, max: 86400 },
+    { k: 'cooldown', l: 'Intervalo (s)', t: 'num', min: 0, max: 86400 },
+    { k: 'radius', l: 'Raio', t: 'num', min: 0, max: 128 }, { k: 'radiusy', l: 'Raio Y', t: 'num', min: 0, max: 128 },
+    { k: 'activationrange', l: 'Ativa a (blocos)', t: 'num', min: 0, max: 512 },
+    { k: 'leashrange', l: 'Prende a (blocos)', t: 'num', min: 0, max: 512 },
+    { k: 'chance', l: 'Chance (0 a 1)', t: 'num', min: 0, max: 1 },
+    { k: 'outras', l: 'Outras opções (opcao=valor; ...)', t: 'text', max: 300 },
+    { k: 'condicoes', l: 'Condições do MythicMobs (separe por ;)', t: 'text', max: 300 } ],
+    hint: 'Uma linha por spawner. Vazio = padrão do MythicMobs. O nível não se põe aqui: vem do mob. Veja os nomes em catalogo-mm.js (spawner).' },
+];
+
 const TIPOS = {
   npcs: {
     rotulo: 'NPCs e mobs', singular: 'NPC ou mob', novo: 'Novo NPC ou mob',
@@ -21,6 +89,7 @@ const TIPOS = {
       { k: 'elite', g: 'Identificação', l: 'Elite', t: 'bool', curto: true, se: ehMob, hint: 'Mais forte. O nome interno deve terminar em "Elite".' },
       { k: 'profissao', curto: true, g: 'Identificação', l: 'Profissão ligada', t: 'sel', opts: PROFISSOES, se: (e) => !ehMob(e) },
       { k: 'nomeInterno', g: 'No servidor', l: 'Nome interno (MythicMobs)', t: 'text', max: 60, hint: 'Ex.: CapitaoPirata. Sem espaços.' },
+      { k: 'entidade', g: 'No servidor', l: 'Entidade do Minecraft', t: 'text', max: 40, maiusc: true, re: /^[A-Z][A-Z0-9_]*$/, sug: 'dl-entidades', redesenha: true, se: ehMob, hint: 'O corpo do mob: ZOMBIE, SKELETON, MAGMA_CUBE... (campo "tipo" do ShandoraMobs). Sem resource pack, é isso (ou a skin) que o jogador vê.' },
       { k: 'skin', g: 'No servidor', l: 'Nome da skin', t: 'text', max: 60, hint: 'Nome do disfarce no LibsDisguises (o arquivo em Skins/, sem .png).' },
       { k: 'skinPng', g: 'No servidor', l: 'Arquivo da skin', t: 'skin', hint: 'PNG de skin do Minecraft (64×64 ou 64×32). Fica guardado na planilha; no servidor ainda é preciso copiar para plugins/LibsDisguises/Skins.' },
       { k: 'descricao', g: 'História', l: 'Quem é', t: 'area', hint: 'Aparência, personalidade e papel na história.' },
@@ -36,6 +105,7 @@ const TIPOS = {
         { k: 'qtd', l: 'Quantidade', t: 'num', int: true, min: 1, max: 64 },
         { k: 'missao', l: 'Só com esta missão ativa', t: 'ref', ref: 'missoes' },
         { k: 'semItem', l: 'Não dropa se já tem o item', t: 'bool' } ] },
+      ...CAMPOS_MOB,
       { k: 'testadoBedrock', g: 'Controle', l: 'Testado no Bedrock', t: 'bool' },
       { k: 'notas', g: 'Controle', l: 'Notas da equipe', t: 'area' },
     ],
@@ -136,6 +206,8 @@ function limparCampos(campos, src, erros, prefixo) {
     let v = src ? src[c.k] : undefined;
     if (c.t === 'text' || c.t === 'area') {
       v = typeof v === 'string' ? v.trim().slice(0, c.max || (c.t === 'area' ? 4000 : 120)) : '';
+      if (c.maiusc) v = v.toUpperCase();
+      if (c.re && v && !c.re.test(v)) { erros.push(prefixo + c.l + ': "' + v + '" tem formato inválido.'); v = ''; }
       if (c.req && !v) erros.push(prefixo + c.l + ' é obrigatório.');
     } else if (c.t === 'num') {
       v = v === '' || v === null || v === undefined ? null : Number(v);

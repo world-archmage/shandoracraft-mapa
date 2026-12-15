@@ -1,7 +1,7 @@
 'use strict';
 const { TIPOS, STATUS, limpar } = Schema;
 const ORDEM = ['npcs', 'missoes', 'itens', 'ilhas'];
-const VERSAO = '20261215a'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
+const VERSAO = '20261215b'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
 const $ = (s) => document.querySelector(s);
 
 /* ---------- utilidades ---------- */
@@ -123,6 +123,7 @@ const registrar = (acao, tipo, e) => { db.historico.unshift({ quando: new Date()
 const guardaCache = () => { if (!Store.teste) try { localStorage.setItem('sc-cache', JSON.stringify(db)); } catch { /* cache cheio: segue sem */ } };
 
 async function carregar() {
+  datalistsMob();
   $('#carga').hidden = false; sync = { ...sync, estado: 'carregando' }; if ($('#lateral').firstChild) lateral(atualLateral);
   try {
     db = { npcs: [], missoes: [], itens: [], ilhas: [], historico: [], ...(await Store.tudo()) };
@@ -133,6 +134,55 @@ async function carregar() {
 }
 
 /* ---------- referências, avisos e usos ---------- */
+// Confere o que o ShandoraMobs vai recusar ao ler o mobs.yml (mesmas regras do MobDef.java), para o erro aparecer aqui e não no servidor.
+function avisosMob(e, av, erro) {
+  const C = window.CATALOGO_MM || {}, tem = (l) => (l || []).filter((r) => Object.values(r).some((v) => v !== '' && v != null && v !== false));
+  const nomeIa = (l) => String(l || '').trim().replace(/^\d+\s+/, '').match(/^[A-Za-z_]+/)?.[0]?.toLowerCase();
+  if (!e.entidade) av('Sem entidade do Minecraft: o ShandoraMobs não consegue gerar o mob.');
+  if (e.nomeInterno && !/^[A-Za-z][A-Za-z0-9_]*$/.test(e.nomeInterno)) erro('O nome interno só pode ter letras, números e _ (sem acento), começando por letra.');
+  if (e.skin && !/^[a-z0-9_]+$/.test(e.skin)) erro('A skin só pode ter letras minúsculas, números e _.');
+  if (e.foraTabela) {
+    if (e.elite) erro('Elite só vale com a tabela do ShandoraRPG: desmarque "Vida e dano à mão" ou "Elite".');
+    if (!(e.vida > 0)) av('Vida à mão sem valor: o mob nasceria com 20.');
+  } else if (e.vida != null || e.dano != null) av('Vida e dano preenchidos, mas "Vida e dano à mão" está desmarcado: com a tabela, eles são ignorados.');
+  if (e.tamanhoMin != null || e.tamanhoMax != null) {
+    if (e.tamanhoMin == null || e.tamanhoMax == null) erro('Tamanho mínimo e máximo andam juntos.');
+    else if (e.tamanhoMax < e.tamanhoMin) erro('O tamanho máximo é menor que o mínimo.');
+    if (!/^(SLIME|MAGMA_CUBE)$/.test(e.entidade || '')) erro('Tamanho por nível só vale para SLIME e MAGMA_CUBE.');
+    if (!e.nivel || !e.nivelMax || e.nivelMax === e.nivel) erro('Tamanho por nível precisa de faixa de nível (mínimo e máximo diferentes).');
+  }
+  if (e.parado && e.velocidade != null) av('"Parado" já zera a velocidade; tire a velocidade.');
+  if (e.ia && e.parado) erro('A IA "guarda" precisa andar; tire o "Parado".');
+  if (e.ia && (tem(e.objetivosIa).length || tem(e.alvosIa).length)) erro('Use a IA pronta ou os objetivos/alvos à mão, não os dois.');
+  for (const r of tem(e.objetivosIa)) if (C.objetivos && !C.objetivos.includes(nomeIa(r.linha))) av(`Objetivo de IA desconhecido: "${r.linha}".`);
+  for (const r of tem(e.alvosIa)) if (C.alvos && !C.alvos.includes(nomeIa(r.linha))) av(`Alvo de IA desconhecido: "${r.linha}".`);
+  for (const r of tem(e.equipamento)) if (!r.item || !r.posicao) av('Equipamento com item ou posição em branco.');
+  for (const r of tem(e.evitar)) if (!r.tipo || r.valor == null) av('"Por onde não anda" com tipo ou valor em branco.');
+  for (const r of tem(e.modificadoresDano)) if (!r.causa || r.multiplicador == null) av('Modificador de dano com causa ou multiplicador em branco.');
+  const todas = [...(C.opcoesBool || []), ...(C.opcoesNum || []), ...(C.opcoesOutras || [])];
+  const proprias = { MovementSpeed: 'velocidade/parado', FollowRange: 'alcance', PreventSunburn: 'não queima ao sol' };
+  for (const r of tem(e.opcoes)) {
+    const k = todas.find((o) => o.toLowerCase() === String(r.opcao || '').toLowerCase());
+    if (!k) av(`Opção do MythicMobs desconhecida: "${r.opcao || ''}".`);
+    else if (proprias[k]) av(`A opção ${k} já tem campo próprio (${proprias[k]}).`);
+    else if ((C.opcoesBool || []).includes(k) && !/^(true|false)$/i.test(r.valor || '')) av(`A opção ${k} precisa de true ou false.`);
+    else if ((C.opcoesNum || []).includes(k) && !Number.isFinite(Number(r.valor))) av(`A opção ${k} precisa de um número.`);
+    else if (k === 'Size' && e.tamanhoMin != null) erro('A opção Size e o tamanho por nível fazem a mesma coisa; use só um.');
+  }
+  const nomes = new Set();
+  for (const r of tem(e.spawners)) {
+    const n = r.nome || '(sem nome)';
+    if (!r.nome || !/^[A-Za-z][A-Za-z0-9_]*$/.test(r.nome)) av(`Spawner "${n}": o nome precisa de letras, números e _ (sem acento).`);
+    else if (nomes.has(r.nome)) erro(`Dois spawners com o nome "${r.nome}".`);
+    nomes.add(r.nome);
+    if (r.x == null || r.y == null || r.z == null) av(`Spawner "${n}" sem X, Y e Z.`);
+    for (const par of String(r.outras || '').split(';').map((t) => t.trim()).filter(Boolean)) {
+      const nm = par.split('=')[0].trim().toLowerCase();
+      if (!par.includes('=') || (C.spawner && !C.spawner.includes(nm))) av(`Spawner "${n}": opção "${par}" desconhecida (use opcao=valor).`);
+      if (nm === 'moblevel') erro(`Spawner "${n}": o nível não se põe no spawner, vem do mob.`);
+    }
+  }
+}
 function usos(tipo, e) {
   const out = [], add = (t, x, como) => out.push({ tipo: t, e: x, como });
   if (tipo === 'itens') {
@@ -171,7 +221,8 @@ function avisos(tipo, e) {
     if (e.nivelMax && e.nivel && e.nivelMax < e.nivel) erro('O nível máximo é menor que o mínimo.');
     if (e.tipo === 'Comerciante' && !(e.vende || []).length) av('Comerciante sem nenhum item à venda.');
     if (e.tipo === 'Dá missões' && !usos(tipo, e).some((u) => u.como === 'entrega')) av('Está como "Dá missões", mas nenhuma missão sai dele.');
-    if (mob && !e.nivel) av('Mob sem nível: vida, dano e XP dependem dele.');
+    if (mob && !e.nivel && !e.foraTabela) av('Mob sem nível: vida, dano e XP dependem dele.');
+    if (mob) avisosMob(e, av, erro);
     if (mob && !(e.drops || []).length) info('Mob sem drops.');
     if (e.nomeInterno && /\s/.test(e.nomeInterno)) erro('O nome interno não pode ter espaços.');
     if (mob && e.elite && e.nomeInterno && !/Elite$/.test(e.nomeInterno)) av('Marcado como elite, mas o nome interno não termina em "Elite": o servidor não vai tratá-lo como elite.');
@@ -279,7 +330,10 @@ function previa(tipo, e) {
     const temSkin = SKIN_OK.test(e.skinPng || '');
     sec.append(h('div', { class: 'mc-cena' + (temSkin ? ' com-skin' : '') }, h('span', { class: 'mc-tag' }, mc(e.nome || 'Sem nome', '#fff')), temSkin ? cenaSkin(e.skinPng) : h('span', { class: 'slot g' }, ico(icoDe('npcs', e), 32) || '')));
     if (!temSkin) sec.append(h('p', { class: 'previa-nota' }, 'Envie a skin em "No servidor" para ver o personagem montado em 3D.'));
-    if (mob && e.nivel) {
+    if (mob && e.foraTabela && (e.vida > 0 || e.dano != null)) {
+      sec.append(h('table', { class: 'forca' }, h('thead', {}, h('tr', {}, h('th', {}, 'Vida'), h('th', { class: 'n' }, 'Dano'))), h('tbody', {}, h('tr', {}, h('td', {}, e.vida ?? '—'), h('td', { class: 'n' }, e.dano ?? 0)))),
+        h('p', { class: 'previa-nota' }, 'Valores à mão: este mob fica fora da tabela do ShandoraRPG (sem XP pela tabela).'));
+    } else if (mob && e.nivel) {
       const T = TABELA_MOB, x = e.elite;
       const st = (n) => [num1((T.vida1 + T.vidaNivel * (n - 1)) * (x ? T.eliteVida : 1)), num1((T.dano1 + T.danoNivel * (n - 1)) * (x ? T.eliteDano : 1))];
       const niveis = e.nivelMax && e.nivelMax > e.nivel ? [e.nivel, e.nivelMax] : [e.nivel];
@@ -408,6 +462,16 @@ function rota() {
   const e = porId(p[0], p[1]);
   if (!e) return c.append(h('p', { class: 'vazio' }, 'Este cadastro não existe (talvez tenha sido apagado). ', h('a', { href: '#/' + p[0] }, 'Voltar à lista')));
   editor(c, p[0], e);
+}
+const ENTIDADES = ['ZOMBIE', 'SKELETON', 'BOGGED', 'STRAY', 'HUSK', 'DROWNED', 'WITHER_SKELETON', 'ZOMBIE_VILLAGER', 'VILLAGER', 'PILLAGER', 'VINDICATOR', 'EVOKER', 'WITCH', 'RAVAGER', 'PIGLIN', 'PIGLIN_BRUTE', 'ZOMBIFIED_PIGLIN', 'HOGLIN', 'ZOGLIN', 'SPIDER', 'CAVE_SPIDER', 'CREEPER', 'ENDERMAN', 'ENDERMITE', 'SILVERFISH', 'BLAZE', 'GHAST', 'SLIME', 'MAGMA_CUBE', 'PHANTOM', 'GUARDIAN', 'ELDER_GUARDIAN', 'WARDEN', 'BREEZE', 'CREAKING', 'ARMADILLO', 'WOLF', 'POLAR_BEAR', 'IRON_GOLEM', 'SNOW_GOLEM', 'FOX', 'BEE', 'PARROT', 'CAT', 'RABBIT', 'SHEEP', 'COW', 'PIG', 'CHICKEN', 'HORSE', 'SKELETON_HORSE', 'ZOMBIE_HORSE', 'DONKEY', 'SQUID', 'GLOW_SQUID', 'DOLPHIN', 'TURTLE', 'COD', 'SALMON', 'PUFFERFISH', 'TROPICAL_FISH'];
+const CAUSAS_DANO = ['FIRE', 'FIRE_TICK', 'LAVA', 'HOT_FLOOR', 'LIGHTNING', 'FALL', 'DROWNING', 'SUFFOCATION', 'PROJECTILE', 'ENTITY_ATTACK', 'ENTITY_SWEEP_ATTACK', 'ENTITY_EXPLOSION', 'BLOCK_EXPLOSION', 'MAGIC', 'POISON', 'WITHER', 'STARVATION', 'THORNS', 'CONTACT', 'CRAMMING', 'FREEZE', 'VOID'];
+const EVITAR = ['WATER', 'WATER_BORDER', 'LAVA', 'DANGER_FIRE', 'DAMAGE_FIRE', 'DAMAGE_OTHER', 'DANGER_OTHER', 'FENCE', 'DOOR_WOOD_CLOSED', 'DOOR_IRON_CLOSED', 'DOOR_OPEN', 'TRAPDOOR', 'POWDER_SNOW', 'BLOCKED', 'OPEN', 'WALKABLE'];
+function datalistsMob() {
+  const C = window.CATALOGO_MM || {};
+  const faz = (id, lista) => { const dl = document.getElementById(id) || document.body.appendChild(h('datalist', { id })); dl.replaceChildren(...lista.map((v) => h('option', { value: v }))); };
+  faz('dl-entidades', ENTIDADES); faz('dl-causas', CAUSAS_DANO); faz('dl-evitar', EVITAR);
+  faz('dl-ia-objetivos', C.objetivos || []); faz('dl-ia-alvos', C.alvos || []);
+  faz('dl-opcoes', [...(C.opcoesBool || []), ...(C.opcoesNum || []), ...(C.opcoesOutras || [])].sort());
 }
 function datalistAlvos() {
   const dl = $('#dl-alvos') || document.body.appendChild(h('datalist', { id: 'dl-alvos' }));
@@ -539,7 +603,7 @@ function editor(c, tipo, existente) {
       campo.addEventListener('input', () => { set(campo.value); if (ch.k === 'nome' && !existente) titulo.textContent = semCor(campo.value) || T.novo; });
       return comCores(campo);
     }
-    if (ch.t === 'text') return h('input', { type: 'text', value: val || '', maxlength: ch.max, list: ch.dica ? 'dl-alvos' : null, oninput: (ev) => { set(ev.target.value); if (ch.k === 'nome' && !existente) titulo.textContent = semCor(ev.target.value) || T.novo; } });
+    if (ch.t === 'text') return h('input', { type: 'text', value: val || '', maxlength: ch.max, list: ch.sug || (ch.dica ? 'dl-alvos' : null), onchange: ch.redesenha ? () => redesenha() : null, oninput: (ev) => { set(ev.target.value); if (ch.k === 'nome' && !existente) titulo.textContent = semCor(ev.target.value) || T.novo; } });
     if (ch.t === 'area') return h('textarea', { maxlength: ch.max || 4000, oninput: (ev) => set(ev.target.value) }, val || '');
     if (ch.t === 'num') return h('input', { type: 'number', value: val ?? '', min: ch.min, max: ch.max, step: ch.int ? 1 : 'any', oninput: (ev) => set(ev.target.value === '' ? null : Number(ev.target.value)) });
     if (ch.t === 'material') {
@@ -569,7 +633,7 @@ function editor(c, tipo, existente) {
         val ? h('a', { class: 'btn', href: val, download: (obj.skin || 'skin') + '.png' }, 'Baixar') : '',
         val ? h('button', { type: 'button', class: 'btn', onclick: () => set('', true) }, 'Remover') : '');
     }
-    if (ch.t === 'bool') return h('label', { class: 'sim' }, h('input', { type: 'checkbox', checked: !!val, onchange: (ev) => set(ev.target.checked) }), 'Sim');
+    if (ch.t === 'bool') return h('label', { class: 'sim' }, h('input', { type: 'checkbox', checked: !!val, onchange: (ev) => set(ev.target.checked, ch.redesenha) }), 'Sim');
     if (ch.t === 'sel') return h('select', { onchange: (ev) => set(ev.target.value, ch.k === 'tipo') }, h('option', { value: '' }, '—'), ch.opts.map((o) => h('option', { value: o, selected: o === val }, o)));
     if (ch.t === 'ilha') return h('select', { onchange: (ev) => set(ev.target.value ? Number(ev.target.value) : null) }, h('option', { value: '' }, '—'),
       (ilhas.length ? ilhas : Array.from({ length: 80 }, (_, i) => ({ n: i + 1 }))).map((i) => h('option', { value: i.n, selected: i.n === val }, i.id ? `${i.n} · ${i.id} · ${i.tam}${i.esp ? ' · ' + i.esp : ''}` : i.n)));
@@ -584,7 +648,7 @@ function editor(c, tipo, existente) {
     const caixa = h('div', { class: 'linhas' });
     const desenha = () => {
       e[ch.k] = e[ch.k] || [];
-      caixa.replaceChildren(...e[ch.k].map((r, i) => h('div', { class: 'linha' },
+      caixa.replaceChildren(...e[ch.k].map((r, i) => h('div', { class: 'linha' + (ch.larga ? ' larga' : '') },
         ch.f.map((sf) => h('div', { class: sf.t === 'num' ? 'p' : '' }, h('small', {}, sf.l), ctl(sf, r, () => {}))),
         h('button', { class: 'btn', type: 'button', title: 'Remover linha', 'aria-label': 'Remover linha', onclick: () => { e[ch.k].splice(i, 1); muda(); desenha(); } }, '✕'))),
         h('div', {}, h('button', { class: 'btn', type: 'button', onclick: () => { e[ch.k].push({}); muda(); desenha(); } }, '+ Adicionar')));
