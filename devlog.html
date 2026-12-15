@@ -17,7 +17,7 @@
 <script>fetch("api/ping").then(function(r){if(r.ok)document.getElementById("lkEquipe").hidden=false}).catch(function(){})</script>
 <main>
 <h1>Devlog · ShandoraCraft 2</h1>
-<p class="sub">Servidor Minecraft de One Piece, para Java e Bedrock. Atualizado em 13 dez 2026.</p>
+<p class="sub">Servidor Minecraft de One Piece, para Java e Bedrock. Atualizado em 14 dez 2026.</p>
 
 <section>
 <h2>O projeto e as decisões<small>resumo</small></h2>
@@ -39,10 +39,11 @@
 <h2>O que já foi desenvolvido<small>feito</small></h2>
 <ul>
 <li>Arquipélago de 151 ilhas, gerado, salvo e com backup; mapa interativo e planilha das ilhas.</li>
+<li>Mapa interativo refeito a partir do mundo novo de 80 ilhas já gerado: foto de cima de cada ilha, com alternância entre terreno e biomas (cada bioma com cor e porcentagem).</li>
 <li>Servidor rodando para Java e Bedrock no mesmo mundo, com login por senha, cargos e mensagens em português.</li>
 <li>Mundo sem mobs naturais; mobs colocados à mão, com vida, ataques, drops e nível próprios, e alguns com aparência de jogador (Pirata e Capitão Pirata).</li>
 <li>Nível até o 60 com XP; combate pela diferença de nível; cor do nome do mob por nível (como em WoW); crítico de queda e headshot com flecha; painel "Estatísticas" na tela. Tudo isso já funciona no Java.</li>
-<li>Painel da equipe (uso interno) para cadastrar NPCs, mobs, missões e itens, com tudo salvo numa planilha e acesso por senha da equipe. Mostra como cada coisa fica no jogo: o item com o ícone e a descrição colorida, o NPC com a skin em 3D e o nome em cima da cabeça, a força dos mobs pelo nível e o cartão de cada missão. Tem escolha do item base pelos ícones do Minecraft, ajuda para colorir nomes e envio da skin dos NPCs.</li>
+<li>Painel da equipe (uso interno) para cadastrar NPCs, mobs, missões e itens, com tudo salvo numa planilha e acesso por senha da equipe. Mostra como cada coisa fica no jogo: o item com o ícone e a descrição colorida, o NPC com a skin em 3D e o nome em cima da cabeça, a força dos mobs pelo nível e o cartão de cada missão. Tem escolha do item base pelos ícones do Minecraft, ajuda para colorir nomes e envio da skin dos NPCs. Agora também tem a ficha de cada ilha: nome, estado, recursos, locais de interesse, dungeons possíveis, conquista por bando e eventos, com o mapa e os biomas da ilha ao lado.</li>
 <li>Bandos: criar um bando, convidar, cargos (capitão, oficial, tripulante), cofre, baú compartilhado, aliados e inimigos, chat do bando e ranking.</li>
 <li>Conquista de áreas: evento em que os bandos disputam uma área. Só quem está num bando captura; o placar, o holograma e o anúncio mostram o bando que está dominando e o que venceu. Já foi testado no jogo.</li>
 <li>Economia instalada: dinheiro dos jogadores, lojas em menu e lojas de baú dos próprios jogadores. As lojas prontas do plugin ficaram desligadas até definirmos os preços.</li>
@@ -50,6 +51,9 @@
 <li>Todos os plugins novos traduzidos para o português.</li>
 <li>Ferramentas da equipe: proteção de áreas, edição do mundo e registro de quem mexeu em quê.</li>
 <li>Dungeons instanciadas: o plugin está completo para teste e a dungeon de teste já está montada. O grupo se reúne numa região (ou fala com um NPC), espera na sala de espera e entra numa cópia própria, com monstros e chefe. Ao matar o chefe, uma contagem leva todos de volta. Aprovado nos testes do construtor; falta a equipe testar.</li>
+<li>Sentinela Pirata: primeiro mob criado pelo novo plugin de mobs (um arquivo só descreve o mob, a aparência e onde ele nasce). Fica de vigia numa torre, atira de longe com arco, tem nível 10 e vida e dano pela tabela de nível. O ajuste da patrulha ainda está em teste.</li>
+<li>Dungeons instanciadas agora são protegidas: dentro delas só se mexe em alavancas, botões e placas de pressão, e o tamanho mínimo do grupo pode ser mudado por dungeon sem reiniciar o servidor.</li>
+<li>Conquista de área: o placar passou a mostrar a porcentagem de progresso, e corrigimos o painel para mostrar o bando que domina, e não o jogador. Também descobrimos que quem é administrador por "op" não conta na captura; a equipe vai usar um grupo de administração no lugar.</li>
 <li>Esqueleto das Ruínas (comum e elite): sempre nível 10, ficam parados até verem um jogador, perseguem e voltam ao lugar de origem quando perdem o alvo.</li>
 </ul>
 </section>
@@ -142,9 +146,19 @@
 <li>Cor do nome do mob por nível.</li>
 <li>Crítico de queda e headshot com flecha.</li>
 <li>Painel "Estatísticas" no Java.</li>
+<li>Escolha de profissão (/profissao) com espera de uma semana para trocar.</li>
+</ul>
+<p class="k">Pronto no código, ainda não instalado nem testado no jogo</p>
+<ul>
+<li>Níveis de profissão (0 a 5) com XP próprio, que sobe com o jogo e exige a conquista de cada nível.</li>
+<li>Benefícios passivos por nível: vida do Capitão, Força do Combatente, alcance do Carpinteiro, Pressa do Arqueólogo, Resistência do Timoneiro e câmera afastada do Atirador.</li>
+<li>Bancadas de trabalho por profissão, com receitas exclusivas (aprendidas por nível ou por item).</li>
+<li>Poções só para o Médico; mapas, bússolas e lodestones só para o Navegador.</li>
 </ul>
 <p class="k">Falta</p>
 <ul>
+<li>Habilidades ativas das profissões, o Músico e o encantamento só do Arqueólogo.</li>
+<li>Calibrar o XP de profissão com jogadores de verdade.</li>
 <li>Funcionar no Bedrock.</li>
 <li>XP por visitar uma região nova (uma vez por jogador).</li>
 <li>Limite de XP por hora e descanso offline.</li>

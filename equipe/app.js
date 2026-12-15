@@ -1,7 +1,7 @@
 'use strict';
 const { TIPOS, STATUS, limpar } = Schema;
-const ORDEM = ['npcs', 'missoes', 'itens'];
-const VERSAO = '20261213a'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
+const ORDEM = ['npcs', 'missoes', 'itens', 'ilhas'];
+const VERSAO = '20261214a'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
 const $ = (s) => document.querySelector(s);
 
 /* ---------- utilidades ---------- */
@@ -45,7 +45,7 @@ const Store = {
     if (j.erro) throw new Error(j.erro);
     return j;
   },
-  local() { return JSON.parse(localStorage.getItem('sc-teste') || '{"npcs":[],"missoes":[],"itens":[],"historico":[]}'); },
+  local() { return { ilhas: [], ...JSON.parse(localStorage.getItem('sc-teste') || '{"npcs":[],"missoes":[],"itens":[],"ilhas":[],"historico":[]}') }; },
   salvarLocal(d) { localStorage.setItem('sc-teste', JSON.stringify(d)); },
   async tudo() { return this.teste ? this.local() : this.chamar({ acao: 'tudo' }); },
   async criar(tipo, entrada) {
@@ -71,16 +71,17 @@ const Store = {
 };
 
 /* ---------- estado ---------- */
-let db = { npcs: [], missoes: [], itens: [], historico: [] };
-let ilhas = [];
+let db = { npcs: [], missoes: [], itens: [], ilhas: [], historico: [] };
+let ilhas = [], mapaInfo = {}; // ilhas = as do mapa (ilhas-mapa.json); db.ilhas = as fichas cadastradas
 let icones = []; // [[id, nome]] dos ícones disponíveis em icones/
 const temIcone = (id) => !!id && icones.some((i) => i[0] === id.toLowerCase());
 // 16 e 32 px: múltiplos exatos das texturas (16 ou 32 px), então o pixel fica nítido
 const ico = (id, px) => (temIcone(id) ? h('img', { class: 'ico-mc' + (px < 32 ? ' pq' : ''), src: `icones/${id.toLowerCase()}.png`, width: px || 32, height: px || 32, alt: '', loading: 'lazy' }) : null);
 const imgIcone = (material, px) => ico(material, px);
-const ICO_NAV = { inicio: 'spyglass', npcs: 'villager_spawn_egg', missoes: 'filled_map', itens: 'bundle', atividade: 'clock' };
+const ICO_NAV = { inicio: 'spyglass', npcs: 'villager_spawn_egg', missoes: 'filled_map', itens: 'bundle', ilhas: 'compass', atividade: 'clock' };
 const ICO_TIPO = {
   npcs: { 'Cidadão': 'villager_spawn_egg', 'Comerciante': 'emerald', 'Dá missões': 'writable_book', 'Treinador de profissão': 'enchanted_book', 'Mob hostil': 'pillager_spawn_egg', 'Chefe': 'ender_dragon_spawn_egg' },
+  ilhas: { 'Selvagem': 'oak_sapling', 'Colonizada': 'white_banner', 'Vulnerável': 'iron_sword' },
   missoes: { 'Principal': 'filled_map', 'Secundária': 'map', 'De profissão': 'book', 'De bando': 'white_banner', 'Diária': 'clock', 'Evento': 'firework_rocket' },
 };
 const icoDe = (tipo, e) => (tipo === 'itens' ? e.material : (ICO_TIPO[tipo][e.tipo] || ICO_NAV[tipo]));
@@ -124,10 +125,10 @@ const guardaCache = () => { if (!Store.teste) try { localStorage.setItem('sc-cac
 async function carregar() {
   $('#carga').hidden = false; sync = { ...sync, estado: 'carregando' }; if ($('#lateral').firstChild) lateral(atualLateral);
   try {
-    db = { npcs: [], missoes: [], itens: [], historico: [], ...(await Store.tudo()) };
+    db = { npcs: [], missoes: [], itens: [], ilhas: [], historico: [], ...(await Store.tudo()) };
     guardaCache(); sync = { estado: 'ok', quando: new Date() };
   } catch (er) { sync = { ...sync, estado: 'erro' }; throw er; } finally { $('#carga').hidden = true; }
-  try { if (!ilhas.length) ilhas = (await (await fetch('../ilhas-mapa.json')).json()).ilhas; } catch { /* sem a lista, a ilha vira só número */ }
+  try { if (!ilhas.length) { mapaInfo = await (await fetch('../ilhas-mapa.json?v=' + VERSAO)).json(); ilhas = mapaInfo.ilhas; } } catch { /* sem a lista, a ilha vira só número */ }
   try { if (!icones.length) { const j = await (await fetch('icones/indice.json')).json(); if (Array.isArray(j)) icones = j; } } catch { /* sem os ícones, o item base vira um campo de texto */ }
 }
 
@@ -148,6 +149,11 @@ function usos(tipo, e) {
       if (m.npcInicio === e.id) add('missoes', m, 'entrega');
       if (m.npcFim === e.id) add('missoes', m, 'recebe a conclusão de');
       if ((m.objetivos || []).some((o) => /NPC|mob/.test(o.tipo) && slug(o.alvo) === slug(e.nome))) add('missoes', m, 'tem como alvo');
+    }
+  } else if (tipo === 'ilhas') {
+    if (e.ilha) {
+      for (const n of db.npcs) if (n.ilha === e.ilha) add('npcs', n, n.tipo === 'Mob hostil' || n.tipo === 'Chefe' ? 'vive aqui' : 'fica aqui');
+      for (const m of db.missoes) if (m.ilha === e.ilha) add('missoes', m, 'acontece aqui');
     }
   } else {
     for (const m of db.missoes) if ((m.preRequisitos || []).some((r) => r.missao === e.id)) add('missoes', m, 'exige esta antes');
@@ -188,6 +194,15 @@ function avisos(tipo, e) {
     });
     const ini = porId('npcs', e.npcInicio);
     if (ini && ini.ilha && e.ilha && ini.ilha !== e.ilha) info('A missão e o NPC que a entrega estão em ilhas diferentes.');
+  } else if (tipo === 'ilhas') {
+    const mi = ilhas.find((x) => x.n === e.ilha);
+    if (e.ilha && db.ilhas.some((x) => x.id !== e.id && x.ilha === e.ilha)) erro('Já existe outra ficha para esta ilha.');
+    if (!e.nome || e.nome === 'Ilha ' + (mi && mi.id)) info('Ilha ainda sem nome.');
+    if (!e.descricao) info('Sem descrição.');
+    if (!(e.recursos || []).length) info('Nenhum recurso listado.');
+    if (e.nivelMin && e.nivelMax && e.nivelMax < e.nivelMin) erro('O nível máximo é menor que o mínimo.');
+    if (e.tipo && e.tipo !== 'Selvagem' && !e.conquista) info('Ilha colonizada ou vulnerável, mas marcada como não conquistável por bando.');
+    if (mi && mi.forma === 'Cogumelo' && (e.nivelMax || 0) > 1) info('Ilha de cogumelo não gera monstros no vanilla; confira os níveis.');
   } else {
     if (!e.material) av('Sem item vanilla de base.');
     else if (!/^[A-Z0-9_]+$/.test(e.material)) av('O item de base deve estar em maiúsculas, como DIAMOND_SWORD.');
@@ -196,7 +211,7 @@ function avisos(tipo, e) {
     if (!usos(tipo, e).length && !e.receita && !e.obtencao) info('Ninguém vende, dropa ou dá este item, e não há outra forma de obter.');
     if (e.precoCompra && e.precoVenda && e.precoVenda > e.precoCompra) av('Vende por mais do que compra: dá para lucrar comprando e revendendo.');
   }
-  if (!e.testadoBedrock) A.push({ n: 'info', m: 'Ainda não testado no Bedrock.', fraco: true });
+  if (tipo !== 'ilhas' && !e.testadoBedrock) A.push({ n: 'info', m: 'Ainda não testado no Bedrock.', fraco: true });
   return A;
 }
 const todosAvisos = () => ORDEM.flatMap((t) => db[t].flatMap((e) => avisos(t, e).filter((a) => !a.fraco).map((a) => ({ ...a, t, e }))));
@@ -273,6 +288,19 @@ function previa(tipo, e) {
     }
     return sec;
   }
+  if (tipo === 'ilhas') {
+    const mi = ilhas.find((x) => x.n === e.ilha);
+    if (!mi) { sec.append(h('p', { class: 'previa-nota' }, 'Escolha a ilha para ver o mapa dela.')); return sec; }
+    const img = h('img', { class: 'ilha-img', src: `../ilhas/${mi.id}-b.jpg`, alt: `Mapa da ilha ${mi.id}`, loading: 'lazy' });
+    const par = h('div', { class: 'ilha-modo' }, [['-b', 'Biomas'], ['', 'Terreno']].map(([suf, rot], i) => h('button', { type: 'button', class: 'btn leve', 'aria-pressed': i === 0 ? 'true' : 'false', onclick: (ev) => { img.src = `../ilhas/${mi.id}${suf}.jpg`; par.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === ev.target ? 'true' : 'false')); } }, rot)));
+    const nomes = mapaInfo.biomas || {}, cores = mapaInfo.cores || {};
+    sec.append(par, img,
+      h('p', { class: 'previa-nota' }, `${mi.id} · ${mi.tam} · ${mi.forma || 'forma ?'} · x ${mi.x}, z ${mi.z} · ${(mi.area || 0).toLocaleString('pt-BR')} blocos de terra · altura até y ${mi.alturaMax || '?'}`),
+      h('ul', { class: 'bio-leg' }, (mi.biomas || []).map(([b, pc]) => h('li', {}, h('i', { style: `background:${cores[b] || '#888'}` }), h('span', {}, nomes[b] || b), h('b', {}, pc.toLocaleString('pt-BR') + '%')))));
+    const gente = [db.npcs.filter((x) => x.ilha === e.ilha && x.tipo !== 'Mob hostil' && x.tipo !== 'Chefe').length, db.npcs.filter((x) => x.ilha === e.ilha && (x.tipo === 'Mob hostil' || x.tipo === 'Chefe')).length, db.missoes.filter((x) => x.ilha === e.ilha).length];
+    sec.append(h('p', { class: 'previa-nota' }, `Já cadastrados aqui: ${gente[0]} NPC(s), ${gente[1]} mob(s), ${gente[2]} missão(ões).`));
+    return sec;
+  }
   // missões: o cartão que o jogador recebe
   const ini = porId('npcs', e.npcInicio);
   const obj = (e.objetivos || []).filter((o) => o.tipo || o.alvo);
@@ -343,7 +371,7 @@ function lateral(atual) {
       : h('span', { class: 'sync' + (sync.estado === 'erro' ? ' erro' : '') }, sync.estado === 'carregando' ? 'Sincronizando…' : sync.estado === 'erro' ? 'Sem conexão com a planilha' : `Planilha em dia · ${quando}`),
     h('div', { class: 'pe-links' },
       h('button', { class: 'btn leve', onclick: () => recarregar(true) }, 'Atualizar'),
-      h('button', { class: 'btn leve', title: 'Baixa todos os cadastros num arquivo JSON', onclick: () => baixar(`shandoracraft-catalogos-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ npcs: db.npcs, missoes: db.missoes, itens: db.itens }, null, 2), 'application/json') }, 'Baixar'),
+      h('button', { class: 'btn leve', title: 'Baixa todos os cadastros num arquivo JSON', onclick: () => baixar(`shandoracraft-catalogos-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ npcs: db.npcs, missoes: db.missoes, itens: db.itens, ilhas: db.ilhas }, null, 2), 'application/json') }, 'Baixar'),
       h('button', { class: 'btn leve', onclick: () => { localStorage.removeItem('sc-senha'); localStorage.removeItem('sc-cache'); location.reload(); } }, 'Sair')),
     h('span', { class: 'versao' }, `versão ${VERSAO}${icones.length ? '' : ' · sem ícones'}`)));
 }
@@ -393,7 +421,7 @@ function entrar(msg) {
   const err = h('div', { class: 'erro', role: 'alert' }, msg || '');
   c.append(h('div', { class: 'login' },
     h('span', { class: 'ico' }), h('h1', {}, 'Painel da equipe'),
-    h('p', { class: 'lead' }, 'Catálogos de NPCs, missões e itens do ShandoraCraft 2.'),
+    h('p', { class: 'lead' }, 'Catálogos de NPCs, missões, itens e ilhas do ShandoraCraft 2.'),
     h('form', { onsubmit: async (ev) => {
       ev.preventDefault(); err.textContent = '';
       localStorage.setItem('sc-autor', nome.value.trim()); localStorage.setItem('sc-senha', senha.value);
@@ -408,7 +436,7 @@ function entrar(msg) {
 function inicio(c) {
   lateral('inicio');
   const tot = ORDEM.reduce((a, t) => a + db[t].length, 0);
-  c.append(h('h1', {}, 'Visão geral'), h('p', { class: 'lead' }, `${tot} cadastros nos três catálogos. Clique num catálogo para ver e editar.`));
+  c.append(h('h1', {}, 'Visão geral'), h('p', { class: 'lead' }, `${tot} cadastros nos ${ORDEM.length} catálogos. Clique num catálogo para ver e editar.`));
   c.append(h('div', { class: 'cartoes' }, ORDEM.map((t) => {
     const l = db[t], cont = STATUS.map((s) => [s, l.filter((e) => e.status === s).length]).filter(([, n]) => n);
     return h('section', { class: 'cartao' },
@@ -423,6 +451,7 @@ function inicio(c) {
   av.sort((a, b) => ord[a.n] - ord[b.n]);
   const graves = av.filter((a) => a.n !== 'info'), obs = av.filter((a) => a.n === 'info');
   const linhas = (l) => h('ul', { class: 'atencao' }, l.map((a) => h('li', { class: a.n }, h('span', { class: 'm' }, MARCA[a.n]), h('span', {}, nomeCor(a.t, a.e), h('span', { class: 'muted' }, ` · ${TIPOS[a.t].singular}: `), a.m))));
+  if (ilhas.length) c.append(h('p', { class: 'lead' }, `${db.ilhas.length} de ${ilhas.length} ilhas com ficha.`));
   c.append(h('h2', { class: 'sec' }, 'Pontos de atenção'));
   c.append(graves.length ? linhas(graves.slice(0, 50)) : h('p', { class: 'muted' }, 'Nenhum erro ou aviso nos cadastros.'));
   if (obs.length) {
@@ -447,6 +476,7 @@ function busca(c, q) {
 
 /* ---------- lista ---------- */
 const COLUNAS = {
+  ilhas: [['Ilha', (e) => nomeCor('ilhas', e), (e) => semCor(e.nome)], ['ID', (e) => (e.ilha ? rotIlha(e.ilha) : ''), (e) => e.ilha || 0], ['Estado', (e) => e.tipo, (e) => e.tipo || ''], ['Biomas', (e) => { const mi = ilhas.find((x) => x.n === e.ilha); return mi ? (mi.biomas || []).slice(0, 3).map(([b]) => (mapaInfo.biomas || {})[b] || b).join(', ') : ''; }, (e) => e.ilha || 0], ['Nível', (e) => (e.nivelMin ? (e.nivelMax && e.nivelMax !== e.nivelMin ? `${e.nivelMin}–${e.nivelMax}` : e.nivelMin) : ''), (e) => e.nivelMin || 0, 'n'], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
   npcs: [['Nome', (e) => nomeCor('npcs', e), (e) => semCor(e.nome)], ['Tipo', (e) => e.tipo, (e) => e.tipo || ''], ['Nível', faixa, (e) => e.nivel || 0, 'n'], ['Ilha', (e) => (e.ilha ? rotIlha(e.ilha) : ''), (e) => e.ilha || 0], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
   missoes: [['Nome', (e) => nomeCor('missoes', e), (e) => semCor(e.nome)], ['Tipo', (e) => e.tipo], ['Nível', (e) => e.nivelMin || '', (e) => e.nivelMin || 0, 'n'], ['Entregue por', (e) => semCor(nomeDe('npcs', e.npcInicio) || ''), (e) => semCor(nomeDe('npcs', e.npcInicio) || '')], ['Ilha', (e) => (e.ilha ? rotIlha(e.ilha) : ''), (e) => e.ilha || 0], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
   itens: [['Nome', (e) => nomeCor('itens', e), (e) => semCor(e.nome)], ['Tipo', (e) => e.tipo], ['Raridade', (e) => (e.raridade ? h('span', { class: 'rar', style: `--r:${COR_RARIDADE[e.raridade]}` }, e.raridade) : ''), (e) => ['Comum', 'Incomum', 'Raro', 'Épico', 'Lendário'].indexOf(e.raridade)], ['Base', (e) => (e.material ? h('span', { class: 'mono muted', style: 'font-size:12px' }, e.material) : ''), (e) => e.material || ''], ['Nível', (e) => e.nivelMin || '', (e) => e.nivelMin || 0, 'n'], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
@@ -473,13 +503,18 @@ function lista(c, tipo) {
   c.append(h('div', { class: 'ferr' },
     h('input', { type: 'search', placeholder: 'Filtrar por nome ou texto', value: f.q, 'aria-label': 'Filtrar', oninput: (ev) => { f.q = ev.target.value; desenha(); } }),
     opcoes('Todos os tipos', 'tipo', T.campos.find((x) => x.k === 'tipo').opts), opcoes('Toda situação', 'status', STATUS),
-    tipo !== 'itens' && ilhasUsadas.length ? opcoes('Todas as ilhas', 'ilha', ilhasUsadas, ilhasUsadas.map(rotIlha)) : '',
+    tipo !== 'itens' && tipo !== 'ilhas' && ilhasUsadas.length ? opcoes('Todas as ilhas', 'ilha', ilhasUsadas, ilhasUsadas.map(rotIlha)) : '',
     h('label', {}, h('input', { type: 'checkbox', checked: f.so, onchange: (ev) => { f.so = ev.target.checked; desenha(); } }), 'só com avisos'),
     cont, h('span', { class: 'esp' }),
     h('button', { class: 'btn', onclick: () => baixar(`${tipo}.csv`, '﻿' + [cols.map(([r]) => r), ...atual.map((e) => cols.map(([, fn, ch]) => (ch ? ch(e) : (fn(e) && typeof fn(e) === 'object' ? fn(e).textContent : fn(e)))))].map((r) => r.map(csvCel).join(',')).join('\n'), 'text/csv') }, 'Baixar CSV'),
     h('a', { class: 'btn prim', href: `#/${tipo}/novo` }, '+ ' + T.novo)));
   desenha();
   c.append(db[tipo].length ? h('div', { class: 'tabela' }, h('table', {}, h('thead', {}, cab), corpo)) : h('p', { class: 'vazio' }, `Nenhum cadastro ainda. Use "${T.novo}" para começar.`));
+  if (tipo === 'ilhas' && ilhas.length) {
+    const sem = ilhas.filter((i) => !db.ilhas.some((x) => x.ilha === i.n));
+    c.append(h('h2', { class: 'sec' }, `Ilhas sem ficha (${sem.length} de ${ilhas.length})`),
+      sem.length ? h('div', { class: 'chips-ilha' }, sem.map((i) => h('a', { class: 'btn leve', href: '#/ilhas/novo', title: `${i.tam} · ${i.forma || ''}`, onclick: () => { rascunho = { tipo: 'ilhas', e: { ilha: i.n, status: 'Rascunho' } }; } }, i.id))) : h('p', { class: 'muted' }, 'Todas as ilhas têm ficha.'));
+  }
 }
 
 /* ---------- editor ---------- */
@@ -536,7 +571,7 @@ function editor(c, tipo, existente) {
     if (ch.t === 'bool') return h('label', { class: 'sim' }, h('input', { type: 'checkbox', checked: !!val, onchange: (ev) => set(ev.target.checked) }), 'Sim');
     if (ch.t === 'sel') return h('select', { onchange: (ev) => set(ev.target.value, ch.k === 'tipo') }, h('option', { value: '' }, '—'), ch.opts.map((o) => h('option', { value: o, selected: o === val }, o)));
     if (ch.t === 'ilha') return h('select', { onchange: (ev) => set(ev.target.value ? Number(ev.target.value) : null) }, h('option', { value: '' }, '—'),
-      (ilhas.length ? ilhas : Array.from({ length: 151 }, (_, i) => ({ n: i + 1 }))).map((i) => h('option', { value: i.n, selected: i.n === val }, i.id ? `${i.n} · ${i.id} · ${i.tam}${i.esp ? ' · ' + i.esp : ''}` : i.n)));
+      (ilhas.length ? ilhas : Array.from({ length: 80 }, (_, i) => ({ n: i + 1 }))).map((i) => h('option', { value: i.n, selected: i.n === val }, i.id ? `${i.n} · ${i.id} · ${i.tam}${i.esp ? ' · ' + i.esp : ''}` : i.n)));
     if (ch.t === 'ref') {
       const opts = db[ch.ref].slice().sort((a, b) => semCor(a.nome).localeCompare(semCor(b.nome), 'pt-BR'));
       return h('select', { onchange: (ev) => set(ev.target.value) }, h('option', { value: '' }, '—'),
@@ -587,6 +622,7 @@ function editor(c, tipo, existente) {
   };
   const salvar = async () => {
     if (btnSalvar.disabled) return;
+    if (tipo === 'ilhas' && !(e.nome || '').trim() && e.ilha) { const mi = ilhas.find((x) => x.n === e.ilha); e.nome = 'Ilha ' + (mi ? mi.id : e.ilha); }
     const { data, erros } = limpar(tipo, e);
     if (erros.length) return aviso(erros.join(' '), 'erro');
     btnSalvar.disabled = true; btnSalvar.textContent = 'Salvando…';

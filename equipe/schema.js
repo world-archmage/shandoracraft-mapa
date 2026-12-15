@@ -89,6 +89,41 @@ const TIPOS = {
       { k: 'notas', g: 'Controle', l: 'Notas da equipe', t: 'area' },
     ],
   },
+  ilhas: {
+    rotulo: 'Ilhas', singular: 'ilha', novo: 'Nova ficha de ilha',
+    campos: [
+      { k: 'ilha', g: 'Identificação', l: 'Ilha do mapa', t: 'ilha', req: true, hint: 'Cada ilha tem uma ficha só. Os biomas e o mapa vêm do mundo gerado.' },
+      { k: 'nome', g: 'Identificação', l: 'Nome da ilha', t: 'text', max: 60, cores: true, hint: 'Em branco, a ficha se chama "Ilha <ID>".' },
+      { k: 'tipo', g: 'Identificação', l: 'Estado', t: 'sel', opts: ['Selvagem', 'Colonizada', 'Vulnerável'], hint: 'Como a ilha começa. Selvagem: ninguém a tomou. Colonizada: de um bando. Vulnerável: aberta a ataque.' },
+      { k: 'status', g: 'Identificação', l: 'Situação da ficha', t: 'sel', opts: STATUS },
+      { k: 'inspiracao', g: 'Identificação', l: 'Inspirada em', t: 'text', max: 80, hint: 'Lugar ou arco do One Piece usado de referência.' },
+      { k: 'descricao', g: 'Ambientação', l: 'Descrição', t: 'area', hint: 'Clima, história e o que o jogador sente ao chegar.' },
+      { k: 'nivelMin', g: 'Ambientação', l: 'Nível mínimo recomendado', t: 'num', int: true, min: 1, max: 60, curto: true },
+      { k: 'nivelMax', g: 'Ambientação', l: 'Nível máximo dos mobs', t: 'num', int: true, min: 1, max: 60, curto: true },
+      { k: 'perigo', g: 'Ambientação', l: 'Perigo', t: 'sel', opts: ['Segura', 'Baixo', 'Médio', 'Alto', 'Mortal'], curto: true },
+      { k: 'recursos', g: 'Recursos', l: 'O que a ilha oferece', t: 'list', max: 40, f: [
+        { k: 'tipo', l: 'Tipo', t: 'sel', opts: ['Minério', 'Madeira', 'Plantas e colheita', 'Pesca', 'Animais', 'Item raro', 'Outro'] },
+        { k: 'nome', l: 'Recurso', t: 'text', max: 60 },
+        { k: 'abundancia', l: 'Quantidade', t: 'sel', opts: ['Escassa', 'Média', 'Abundante'] },
+        { k: 'onde', l: 'Onde (bioma ou local)', t: 'text', max: 80 } ] },
+      { k: 'pontos', g: 'Locais', l: 'Locais de interesse', t: 'list', max: 40, f: [
+        { k: 'tipo', l: 'Tipo', t: 'sel', opts: ['Vila ou cidade', 'Porto', 'Forte ou torre', 'Ruínas', 'Caverna', 'Acampamento pirata', 'Templo', 'Naufrágio', 'Outro'] },
+        { k: 'nome', l: 'Nome', t: 'text', max: 60 },
+        { k: 'x', l: 'X', t: 'num', int: true, min: -30000, max: 30000 },
+        { k: 'z', l: 'Z', t: 'num', int: true, min: -30000, max: 30000 },
+        { k: 'nota', l: 'Nota', t: 'text', max: 120 } ] },
+      { k: 'dungeons', g: 'Dungeons', l: 'Dungeons possíveis', t: 'list', max: 20, f: [
+        { k: 'nome', l: 'Nome', t: 'text', max: 60 },
+        { k: 'nivel', l: 'Nível', t: 'num', int: true, min: 1, max: 60 },
+        { k: 'situacao', l: 'Situação', t: 'sel', opts: ['Ideia', 'Planejada', 'Em construção', 'Pronta'] },
+        { k: 'local', l: 'Onde fica', t: 'text', max: 80 },
+        { k: 'nota', l: 'Nota', t: 'text', max: 120 } ] },
+      { k: 'conquista', g: 'Conquista e eventos', l: 'Pode ser conquistada por um bando', t: 'bool' },
+      { k: 'eventos', g: 'Conquista e eventos', l: 'Eventos e missões previstos', t: 'area', hint: 'Ideias de evento, chefe, missão de história. NPCs, mobs e missões já cadastrados nesta ilha aparecem sozinhos ao lado.' },
+      { k: 'acesso', g: 'Navegação', l: 'Como chegar e perigos no mar', t: 'area' },
+      { k: 'notas', g: 'Controle', l: 'Notas da equipe', t: 'area' },
+    ],
+  },
 };
 
 const vazio = (v) => v === '' || v === null || v === undefined || v === false;
@@ -112,6 +147,7 @@ function limparCampos(campos, src, erros, prefixo) {
       v = typeof v === 'string' && v.length <= 30000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '';
     } else if (c.t === 'ilha') {
       v = Number.isInteger(v) && v >= 1 && v <= 9999 ? v : null;
+      if (c.req && v === null) erros.push(prefixo + c.l + ' é obrigatório.');
     } else if (c.t === 'ref') {
       v = typeof v === 'string' && /^[a-z0-9-]{1,80}$/.test(v) ? v : '';
     } else if (c.t === 'bool') {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mapa das ilhas</title>
-<meta name="claude:search" content="Mapa interativo de um mundo de Minecraft em arquipélago, com 151 ilhas numeradas. Dá para arrastar, dar zoom, buscar uma ilha pelo número ou ID, filtrar por tamanho e clicar para ver a foto de cima e os dados. Visual de carta náutica escura, parecido com um mapa de mundo do Dynmap.">
+<meta name="claude:search" content="Mapa interativo de um mundo de Minecraft em arquipélago, com 80 ilhas numeradas, mostradas como foram geradas no mundo, com terreno e biomas. Dá para arrastar, dar zoom, buscar uma ilha pelo número ou ID, filtrar por tamanho, alternar entre terreno e biomas e clicar para ver o mapa de cima e os dados. Visual de carta náutica escura, parecido com um mapa de mundo do Dynmap.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
@@ -51,7 +51,7 @@ button,input{font:inherit;color:inherit}
 <header class="top">
   <h1>Mapa das ilhas</h1>
   <div class="search">
-    <input id="busca" type="search" placeholder="Buscar por número ou ID (ex.: 12 ou S_-1_0_1)" autocomplete="off" aria-label="Buscar ilha">
+    <input id="busca" type="search" placeholder="Buscar por número ou ID (ex.: 12 ou G3)" autocomplete="off" aria-label="Buscar ilha">
     <div class="results" id="resultados" role="listbox"></div>
   </div>
   <div class="chips" id="chips">
@@ -60,6 +60,7 @@ button,input{font:inherit;color:inherit}
     <button class="chip" data-tam="Pequena" aria-pressed="true" style="--c:var(--chalk)"><i></i>Pequenas <span class="q"></span></button>
   </div>
   <div class="tools">
+    <button class="tool" id="bBio" aria-pressed="false" title="Colorir o mapa pelos biomas">Biomas</button>
     <button class="tool" id="bNum" aria-pressed="true">Números</button>
     <button class="tool" id="bGrade" aria-pressed="false">Grade</button>
     <button class="tool" id="bTudo">Mundo todo</button>
@@ -92,6 +93,11 @@ button,input{font:inherit;color:inherit}
 .btn{padding:7px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 .btn:hover{border-color:var(--gold)}
 .btn.ok{border-color:var(--foam);color:var(--foam)}
+.btn[aria-pressed="true"]{border-color:var(--gold)}
+.bio-leg{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px}
+.bio-leg li{display:flex;align-items:center;gap:8px}
+.bio-leg i{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(255,255,255,.25)}
+.bio-leg b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
 .nota{color:var(--muted);font-size:12.5px;margin:0}
 .resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .resumo div{border:1px solid var(--line);border-radius:6px;padding:10px;background:var(--bg)}
@@ -117,16 +123,16 @@ button,input{font:inherit;color:inherit}
 
 <script>
 (function(){
-  var SC = 8, HALF = 2300;                 // mapa-base.jpg: 8 blocos por pixel, 4600 px
+  var SC = 8, HALF = 1600;                 // mapa-base.jpg: 8 blocos por pixel (valores reais vêm do ilhas-mapa.json)
   var COR = {"Grande":"#f2c14e","Média":"#7fd6ee","Pequena":"#f4f7fb"};
   var reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var cv = document.getElementById("mapa"), ctx = cv.getContext("2d");
   var stage = document.getElementById("stage"), tip = document.getElementById("tip");
   var painel = document.getElementById("painel");
-  var dados = null, base = null, sprite = null, ilhas = [];
+  var dados = null, base = null, baseB = null, fotos = {}, ilhas = [], modoBio = false;
   var vis = {"Grande":true,"Média":true,"Pequena":true}, mostraNum = true, mostraGrade = false;
   var cw = 0, ch = 0, dpr = 1;
-  var view = {x:0, z:0, k:0.02}, kMin = 0.01, kMax = 3;
+  var view = {x:0, z:0, k:0.02}, kMin = 0.01, kMax = 4;
   var sel = null, hover = null, sujo = true, anim = null;
 
   function el(id){ return document.getElementById(id); }
@@ -152,29 +158,31 @@ button,input{font:inherit;color:inherit}
   function desenha(){
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#0a1426"; ctx.fillRect(0, 0, cw, ch);
-    if (!base) return;
+    var baseAtual = modoBio ? baseB : base;
+    if (!baseAtual) return;
     // mapa base: so a parte visivel
     var wx0 = view.x - cw / 2 / view.k, wz0 = view.z - ch / 2 / view.k;
     var ix0 = wx0 / SC + HALF, iz0 = wz0 / SC + HALF, iw = cw / view.k / SC, ih = ch / view.k / SC;
     var sx = Math.max(0, ix0), sz = Math.max(0, iz0);
-    var ex = Math.min(base.width, ix0 + iw), ez = Math.min(base.height, iz0 + ih);
+    var ex = Math.min(baseAtual.width, ix0 + iw), ez = Math.min(baseAtual.height, iz0 + ih);
     if (ex > sx && ez > sz){
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(base, sx, sz, ex - sx, ez - sz, (sx - ix0) / iw * cw, (sz - iz0) / ih * ch, (ex - sx) / iw * cw, (ez - sz) / ih * ch);
+      ctx.drawImage(baseAtual, sx, sz, ex - sx, ez - sz, (sx - ix0) / iw * cw, (sz - iz0) / ih * ch, (ex - sx) / iw * cw, (ez - sz) / ih * ch);
     }
     if (mostraGrade) desenhaGrade();
     // fotos no lugar, quando a ilha fica grande na tela
-    var px = dados.px, cols = dados.cols;
     for (var i = 0; i < ilhas.length; i++){
       var d = ilhas[i]; if (!vis[d.tam]) continue;
       var lado = d.fl * view.k;
-      if (lado < 70) continue;
+      if (lado < 40) continue;
       var c = paraTela(d.fx, d.fz);
       if (c[0] + lado / 2 < 0 || c[0] - lado / 2 > cw || c[1] + lado / 2 < 0 || c[1] - lado / 2 > ch) continue;
-      ctx.globalAlpha = Math.min(1, (lado - 70) / 90);
-      var t = d.n - 1;
-      ctx.drawImage(sprite, (t % cols) * px, Math.floor(t / cols) * px, px, px, c[0] - lado / 2, c[1] - lado / 2, lado, lado);
-      ctx.globalAlpha = 1;
+      var foto = pegaFoto(d);
+      if (foto){
+        ctx.globalAlpha = Math.min(1, (lado - 40) / 60);
+        ctx.drawImage(foto, c[0] - lado / 2, c[1] - lado / 2, lado, lado);
+        ctx.globalAlpha = 1;
+      }
       ctx.strokeStyle = "rgba(244,247,251,.35)"; ctx.lineWidth = 1;
       ctx.strokeRect(c[0] - lado / 2 + .5, c[1] - lado / 2 + .5, lado - 1, lado - 1);
     }
@@ -186,7 +194,7 @@ button,input{font:inherit;color:inherit}
       if (p[0] < -40 || p[0] > cw + 40 || p[1] < -40 || p[1] > ch + 40) continue;
       var grande = m.tam === "Grande", media = m.tam === "Média";
       var rr = Math.max(m.r * view.k, grande ? 7 : (media ? 5 : 3.5));
-      var comFoto = m.fl * view.k >= 70;
+      var comFoto = m.fl * view.k >= 40;
       var ativo = sel === m || hover === m;
       ctx.beginPath(); ctx.arc(p[0], p[1], rr, 0, Math.PI * 2);
       ctx.lineWidth = ativo ? 2.2 : 1.6;
@@ -207,6 +215,18 @@ button,input{font:inherit;color:inherit}
     for (var s = 0; s < passos.length; s++) if (passos[s] <= alvo) b = passos[s];
     el("escBarra").style.width = Math.max(10, b * view.k) + "px";
     el("escTxt").textContent = b + " blocos";
+  }
+
+  // foto de cima de cada ilha, carregada so quando ela fica grande na tela
+  function urlFoto(d, bio){ return "ilhas/" + d.id + (bio ? "-b" : "") + ".jpg"; }
+  function pegaFoto(d){
+    var chave = d.id + (modoBio ? "-b" : ""), f = fotos[chave];
+    if (!f){
+      f = fotos[chave] = new Image();
+      f.onload = function(){ f.ok = true; sujo = true; };
+      f.src = urlFoto(d, modoBio);
+    }
+    return f.ok ? f : null;
   }
 
   function desenhaGrade(){
@@ -265,27 +285,40 @@ button,input{font:inherit;color:inherit}
     painel.innerHTML =
       '<div><h2>' + ilhas.length + ' ilhas</h2><p class="sub">Mundo com raio de ' + dados.raio.toLocaleString("pt-BR") + ' blocos.</p></div>' +
       '<div class="resumo"><div><b>' + c["Grande"] + '</b><span>grandes</span></div><div><b>' + c["Média"] + '</b><span>médias</span></div><div><b>' + c["Pequena"] + '</b><span>pequenas</span></div></div>' +
-      '<ul class="legenda"><li>Clique numa ilha para ver a foto de cima e os dados.</li><li>Arraste para mover e use a roda do mouse para dar zoom. No celular, use dois dedos.</li><li>Procure pelo número ou pelo ID no campo de busca.</li><li>O número é o mesmo da coluna Nº da planilha das ilhas.</li></ul>' +
-      '<p class="nota">As fotos mostram o terreno como foi gerado, sem as construções do servidor.</p>';
+      '<ul class="legenda"><li>Clique numa ilha para ver a foto de cima e os dados.</li><li>Arraste para mover e use a roda do mouse para dar zoom. No celular, use dois dedos.</li><li>Procure pelo número ou pelo ID no campo de busca.</li><li>O número segue a distância até a ilha inicial e é o mesmo usado no painel da equipe.</li></ul>' +
+      '<p class="nota">As fotos mostram o terreno como foi gerado, sem as construções do servidor. Use o botão Biomas para colorir o mapa pelos biomas.</p>' +
+      (modoBio ? '<p class="nota" style="margin-top:-4px">Cores dos biomas (o mar segue o clima de cada ilha):</p>' + legendaBiomas() : '');
+  }
+  function legendaBiomas(){
+    var usados = {};
+    ilhas.forEach(function(i){ (i.biomas || []).forEach(function(b){ usados[b[0]] = true; }); });
+    return '<ul class="bio-leg">' + Object.keys(dados.biomas).filter(function(b){ return usados[b]; }).sort(function(a, b){ return dados.biomas[a].localeCompare(dados.biomas[b], "pt-BR"); }).map(function(b){
+      return '<li><i style="background:' + dados.cores[b] + '"></i><span>' + esc(dados.biomas[b]) + '</span></li>';
+    }).join("") + '</ul>';
   }
 
   function ficha(m){
     painel.innerHTML =
       '<div><h2>Ilha ' + m.n + '</h2><p class="sub mono" style="font-family:var(--mono)">' + esc(m.id) + '</p></div>' +
-      '<canvas class="foto" id="foto" width="448" height="448"></canvas>' +
+      '<img class="foto" id="foto" alt="Mapa de cima da ilha ' + esc(m.id) + '" src="' + urlFoto(m, modoBio) + '">' +
+      '<div class="acoes"><button class="btn" id="fTer" aria-pressed="' + !modoBio + '">Terreno</button><button class="btn" id="fBio" aria-pressed="' + modoBio + '">Biomas</button></div>' +
       '<dl class="dados">' +
         '<dt>Tamanho</dt><dd>' + esc(m.tam) + '</dd>' +
         '<dt>Forma</dt><dd>' + esc(m.forma) + '</dd>' +
         (m.esp ? '<dt>Especial</dt><dd>' + esc(m.esp) + '</dd>' : '') +
-        '<dt>Anel</dt><dd>' + m.anel + '</dd>' +
         '<dt>Centro</dt><dd class="mono">x ' + m.x + ' · z ' + m.z + '</dd>' +
         '<dt>Raio</dt><dd>' + m.r + ' blocos</dd>' +
+        '<dt>Terra</dt><dd>' + (m.area || 0).toLocaleString("pt-BR") + ' blocos²</dd>' +
+        '<dt>Altura</dt><dd>até y ' + m.alturaMax + ' (média ' + m.alturaMedia + ')</dd>' +
+        (m.mar && m.mar.length ? '<dt>Mar</dt><dd>' + m.mar.map(function(b){ return esc(dados.biomas[b] || b); }).join(", ") + '</dd>' : '') +
       '</dl>' +
+      '<div><h3 style="margin:0 0 6px;font:700 18px/1 var(--display)">Biomas</h3><ul class="bio-leg">' + (m.biomas || []).map(function(b){
+        return '<li><i style="background:' + dados.cores[b[0]] + '"></i><span>' + esc(dados.biomas[b[0]] || b[0]) + '</span><b>' + b[1].toLocaleString("pt-BR") + '%</b></li>';
+      }).join("") + '</ul></div>' +
       '<div class="acoes"><button class="btn" id="cpTp">Copiar /islandtp</button><button class="btn" id="cpXZ">Copiar coordenadas</button><button class="btn" id="verTudo">Ver o mundo todo</button></div>' +
-      '<p class="nota">Nome, recursos, NPCs e dificuldade ficam na planilha das ilhas, na linha ' + m.n + '.</p>';
-    var f = el("foto").getContext("2d"), px = dados.px, t = m.n - 1;
-    f.imageSmoothingQuality = "high";
-    f.drawImage(sprite, (t % dados.cols) * px, Math.floor(t / dados.cols) * px, px, px, 0, 0, 448, 448);
+      '<p class="nota">Nome, recursos, dungeons e NPCs da ilha ficam no <a href="equipe/#/ilhas" style="color:var(--foam)">painel da equipe</a>.</p>';
+    function modo(bio){ modoBio = bio; el("bBio").setAttribute("aria-pressed", bio); el("foto").src = urlFoto(m, bio); el("fTer").setAttribute("aria-pressed", !bio); el("fBio").setAttribute("aria-pressed", bio); sujo = true; }
+    el("fTer").onclick = function(){ modo(false); }; el("fBio").onclick = function(){ modo(true); };
     el("cpTp").onclick = function(){ copia("/islandtp " + m.id, this); };
     el("cpXZ").onclick = function(){ copia(m.x + " " + m.z, this); };
     el("verTudo").onclick = function(){ selecionar(null); mundoTodo(); };
@@ -354,6 +387,7 @@ button,input{font:inherit;color:inherit}
     });
   });
   el("bNum").addEventListener("click", function(){ mostraNum = !mostraNum; this.setAttribute("aria-pressed", mostraNum); sujo = true; });
+  el("bBio").addEventListener("click", function(){ modoBio = !modoBio; this.setAttribute("aria-pressed", modoBio); if (sel) ficha(sel); else resumo(); sujo = true; });
   el("bGrade").addEventListener("click", function(){ mostraGrade = !mostraGrade; this.setAttribute("aria-pressed", mostraGrade); sujo = true; });
   el("bTudo").addEventListener("click", function(){ selecionar(null); mundoTodo(); });
   document.addEventListener("keydown", function(e){
@@ -433,8 +467,9 @@ button,input{font:inherit;color:inherit}
 
   // carga
   function img(src){ return new Promise(function(ok, no){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = function(){ no(new Error(src)); }; i.src = src; }); }
-  Promise.all([fetch("ilhas-mapa.json").then(function(r){ return r.json(); }), img("mapa-base.jpg"), img("fotos.jpg")]).then(function(v){
-    dados = v[0]; base = v[1]; sprite = v[2]; ilhas = dados.ilhas;
+  var V = "?v=20261214a";
+  Promise.all([fetch("ilhas-mapa.json" + V).then(function(r){ return r.json(); }), img("mapa-base.jpg" + V), img("mapa-biomas.jpg" + V)]).then(function(v){
+    dados = v[0]; base = v[1]; baseB = v[2]; ilhas = dados.ilhas; SC = dados.sc; HALF = dados.half;
     el("carregando").style.display = "none";
     resize(); view.k = kMin; view.x = 0; view.z = 0;
     resumo();
