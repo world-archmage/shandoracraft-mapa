@@ -33,7 +33,9 @@ const TIPOS = {
       { k: 'drops', g: 'Comércio e drops', l: 'Drops', t: 'list', max: 40, se: ehMob, f: [
         { k: 'item', l: 'Item', t: 'ref', ref: 'itens' },
         { k: 'chance', l: 'Chance (%)', t: 'num', min: 0, max: 100 },
-        { k: 'qtd', l: 'Quantidade', t: 'num', int: true, min: 1, max: 64 } ] },
+        { k: 'qtd', l: 'Quantidade', t: 'num', int: true, min: 1, max: 64 },
+        { k: 'missao', l: 'Só com esta missão ativa', t: 'ref', ref: 'missoes' },
+        { k: 'semItem', l: 'Não dropa se já tem o item', t: 'bool' } ] },
       { k: 'testadoBedrock', g: 'Controle', l: 'Testado no Bedrock', t: 'bool' },
       { k: 'notas', g: 'Controle', l: 'Notas da equipe', t: 'area' },
     ],

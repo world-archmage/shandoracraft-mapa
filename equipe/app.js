@@ -1,7 +1,7 @@
 'use strict';
 const { TIPOS, STATUS, limpar } = Schema;
 const ORDEM = ['npcs', 'missoes', 'itens', 'ilhas'];
-const VERSAO = '20261214a'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
+const VERSAO = '20261215a'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
 const $ = (s) => document.querySelector(s);
 
 /* ---------- utilidades ---------- */
@@ -157,6 +157,7 @@ function usos(tipo, e) {
     }
   } else {
     for (const m of db.missoes) if ((m.preRequisitos || []).some((r) => r.missao === e.id)) add('missoes', m, 'exige esta antes');
+    for (const n of db.npcs) if ((n.drops || []).some((r) => r.missao === e.id)) add('npcs', n, 'dropa item só durante esta missão');
   }
   return out;
 }
@@ -175,7 +176,7 @@ function avisos(tipo, e) {
     if (e.nomeInterno && /\s/.test(e.nomeInterno)) erro('O nome interno não pode ter espaços.');
     if (mob && e.elite && e.nomeInterno && !/Elite$/.test(e.nomeInterno)) av('Marcado como elite, mas o nome interno não termina em "Elite": o servidor não vai tratá-lo como elite.');
     if (mob && !e.elite && /Elite$/.test(e.nomeInterno || '')) av('O nome interno termina em "Elite", mas o cadastro não está marcado como elite.');
-    refs(e.vende, 'item', 'itens', 'Item à venda'); refs(e.drops, 'item', 'itens', 'Drop');
+    refs(e.vende, 'item', 'itens', 'Item à venda'); refs(e.drops, 'item', 'itens', 'Drop'); refs(e.drops, 'missao', 'missoes', 'Drop (missão ativa)');
     (e.vende || []).forEach((r) => { if (r.item && r.preco == null) av(`"${semCor(nomeDe('itens', r.item))}" está à venda sem preço.`); });
   } else if (tipo === 'missoes') {
     if (!e.ilha) info('Sem ilha definida.');
