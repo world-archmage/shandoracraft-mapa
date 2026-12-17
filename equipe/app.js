@@ -1,7 +1,7 @@
 'use strict';
 const { TIPOS, STATUS, limpar } = Schema;
 const ORDEM = ['npcs', 'missoes', 'itens', 'ilhas'];
-const VERSAO = '20261215b'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
+const VERSAO = '20261217a'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
 const $ = (s) => document.querySelector(s);
 
 /* ---------- utilidades ---------- */
@@ -312,7 +312,8 @@ const COR_RARIDADE = { Comum: '#fff', Incomum: '#5f5', Raro: '#55f', Épico: '#a
 
 
 /* ---------- prévias no jogo (painel lateral do editor) ---------- */
-const TABELA_MOB = { vida1: 5, vidaNivel: 15, dano1: 2, danoNivel: 0.3, eliteVida: 1.5, eliteDano: 1.5, eliteXp: 2 }; // igual ao rpg/src/main/resources/config.yml (mobs.tabela)
+// Modelo v0.13 (ShandoraRPG BalanceamentoPve/PerfilMobPve, jar teste.4): vida = 20 + 30,9 x (nível-1), dano = 1,2 + 0,125 x (nível-1), arquétipo equilibrado; elite equilibrado = vida x2, dano x1,6. Mudou lá, mude aqui.
+const TABELA_MOB = { vida1: 20, vidaNivel: 30.9, dano1: 1.2, danoNivel: 0.125, eliteVida: 2, eliteDano: 1.6, eliteXp: 2 };
 const num1 = (v) => (Math.round(v * 10) / 10).toLocaleString('pt-BR');
 function previa(tipo, e) {
   const sec = h('section', { class: 'previa' }, h('h4', {}, 'Prévia no jogo'));
@@ -339,7 +340,7 @@ function previa(tipo, e) {
       const niveis = e.nivelMax && e.nivelMax > e.nivel ? [e.nivel, e.nivelMax] : [e.nivel];
       sec.append(h('table', { class: 'forca' }, h('thead', {}, h('tr', {}, h('th', {}, 'Nível'), h('th', { class: 'n' }, 'Vida'), h('th', { class: 'n' }, 'Dano'))),
         h('tbody', {}, niveis.map((n) => { const [v, d] = st(n); return h('tr', {}, h('td', {}, n), h('td', { class: 'n' }, v), h('td', { class: 'n' }, d)); }))),
-        h('p', { class: 'previa-nota' }, `Pela tabela do ShandoraRPG${x ? ' (elite: vida ×3, dano ×1,5, XP ×2)' : ''}. Só vale se o nome interno estiver na lista de mobs do plugin.`));
+        h('p', { class: 'previa-nota' }, `Pelo modelo v0.13 do ShandoraRPG, arquétipo equilibrado${x ? ' (elite: vida ×2, dano ×1,6, XP ×2)' : ''}. Só vale se o nome interno estiver na lista de mobs do plugin.`));
     }
     return sec;
   }
