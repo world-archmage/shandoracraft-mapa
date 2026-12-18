@@ -1,7 +1,7 @@
 'use strict';
 const { TIPOS, STATUS, limpar } = Schema;
 const ORDEM = ['npcs', 'missoes', 'itens', 'ilhas'];
-const VERSAO = '20261217a'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
+const VERSAO = '20261217b'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
 const $ = (s) => document.querySelector(s);
 
 /* ---------- utilidades ---------- */
@@ -312,8 +312,8 @@ const COR_RARIDADE = { Comum: '#fff', Incomum: '#5f5', Raro: '#55f', Épico: '#a
 
 
 /* ---------- prévias no jogo (painel lateral do editor) ---------- */
-// Modelo v0.13 (ShandoraRPG BalanceamentoPve/PerfilMobPve, jar teste.4): vida = 20 + 30,9 x (nível-1), dano = 1,2 + 0,125 x (nível-1), arquétipo equilibrado; elite equilibrado = vida x2, dano x1,6. Mudou lá, mude aqui.
-const TABELA_MOB = { vida1: 20, vidaNivel: 30.9, dano1: 1.2, danoNivel: 0.125, eliteVida: 2, eliteDano: 1.6, eliteXp: 2 };
+// Modelo v0.13 (ShandoraRPG BalanceamentoPve/PerfilMobPve, jar teste.4): vida = 30 + 30,55 x (nível-1), dano = 1,38 + 0,1188 x (nível-1) (curva de pontos de 17/12/2026), arquétipo equilibrado; elite equilibrado = vida x2, dano x1,6. Mudou lá, mude aqui.
+const TABELA_MOB = { vida1: 30, vidaNivel: 30.55, dano1: 1.38, danoNivel: 0.1188, eliteVida: 2, eliteDano: 1.6, eliteXp: 2 };
 const num1 = (v) => (Math.round(v * 10) / 10).toLocaleString('pt-BR');
 function previa(tipo, e) {
   const sec = h('section', { class: 'previa' }, h('h4', {}, 'Prévia no jogo'));
