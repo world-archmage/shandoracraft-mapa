@@ -204,7 +204,7 @@ button,input{font:inherit;color:inherit}
       var mostra = ativo || (mostraNum && (grande || (media && view.k > 0.04) || view.k > 0.085));
       if (mostra){
         ctx.font = (grande ? "600 14px " : "500 12px ") + "'IBM Plex Mono',monospace";
-        var txt = String(m.n) + (view.k > 0.3 || ativo ? "  " + m.id : "") + (m.nivel ? "  nv " + m.nivel : "");
+        var txt = m.id;
         var tx = p[0] + rr + 4, tz = p[1] - Math.min(rr, 14);
         ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(6,12,24,.9)"; ctx.strokeText(txt, tx, tz);
         ctx.fillStyle = ativo ? "#ffffff" : COR[m.tam]; ctx.fillText(txt, tx, tz);
