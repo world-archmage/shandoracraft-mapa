@@ -204,7 +204,7 @@ button,input{font:inherit;color:inherit}
       var mostra = ativo || (mostraNum && (grande || (media && view.k > 0.04) || view.k > 0.085));
       if (mostra){
         ctx.font = (grande ? "600 14px " : "500 12px ") + "'IBM Plex Mono',monospace";
-        var txt = String(m.n) + (view.k > 0.3 || ativo ? "  " + m.id : "");
+        var txt = String(m.n) + (view.k > 0.3 || ativo ? "  " + m.id : "") + (m.nivel ? "  nv " + m.nivel : "");
         var tx = p[0] + rr + 4, tz = p[1] - Math.min(rr, 14);
         ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(6,12,24,.9)"; ctx.strokeText(txt, tx, tz);
         ctx.fillStyle = ativo ? "#ffffff" : COR[m.tam]; ctx.fillText(txt, tx, tz);
@@ -303,6 +303,7 @@ button,input{font:inherit;color:inherit}
       '<img class="foto" id="foto" alt="Mapa de cima da ilha ' + esc(m.id) + '" src="' + urlFoto(m, modoBio) + '">' +
       '<div class="acoes"><button class="btn" id="fTer" aria-pressed="' + !modoBio + '">Terreno</button><button class="btn" id="fBio" aria-pressed="' + modoBio + '">Biomas</button></div>' +
       '<dl class="dados">' +
+        (m.nivel ? '<dt>Nível</dt><dd>' + m.nivel + '</dd>' : '') +
         '<dt>Tamanho</dt><dd>' + esc(m.tam) + '</dd>' +
         '<dt>Forma</dt><dd>' + esc(m.forma) + '</dd>' +
         (m.esp ? '<dt>Especial</dt><dd>' + esc(m.esp) + '</dd>' : '') +
@@ -312,11 +313,14 @@ button,input{font:inherit;color:inherit}
         '<dt>Altura</dt><dd>até y ' + m.alturaMax + ' (média ' + m.alturaMedia + ')</dd>' +
         (m.mar && m.mar.length ? '<dt>Mar</dt><dd>' + m.mar.map(function(b){ return esc(dados.biomas[b] || b); }).join(", ") + '</dd>' : '') +
       '</dl>' +
+      (m.rec ? '<div><h3 style="margin:0 0 6px;font:700 18px/1 var(--display)">Recursos</h3><dl class="dados">' + Object.keys(m.rec).map(function(t){
+        return '<dt>' + esc(t) + '</dt><dd>' + m.rec[t].map(esc).join(", ") + '</dd>';
+      }).join("") + '</dl></div>' : '') +
       '<div><h3 style="margin:0 0 6px;font:700 18px/1 var(--display)">Biomas</h3><ul class="bio-leg">' + (m.biomas || []).map(function(b){
         return '<li><i style="background:' + dados.cores[b[0]] + '"></i><span>' + esc(dados.biomas[b[0]] || b[0]) + '</span><b>' + b[1].toLocaleString("pt-BR") + '%</b></li>';
       }).join("") + '</ul></div>' +
       '<div class="acoes"><button class="btn" id="cpTp">Copiar /islandtp</button><button class="btn" id="cpXZ">Copiar coordenadas</button><button class="btn" id="verTudo">Ver o mundo todo</button></div>' +
-      '<p class="nota">Nome, recursos, dungeons e NPCs da ilha ficam no <a href="equipe/#/ilhas" style="color:var(--foam)">painel da equipe</a>.</p>';
+      '<p class="nota">Nome, dungeons e NPCs da ilha ficam no <a href="equipe/#/ilhas" style="color:var(--foam)">painel da equipe</a>.</p>';
     function modo(bio){ modoBio = bio; el("bBio").setAttribute("aria-pressed", bio); el("foto").src = urlFoto(m, bio); el("fTer").setAttribute("aria-pressed", !bio); el("fBio").setAttribute("aria-pressed", bio); sujo = true; }
     el("fTer").onclick = function(){ modo(false); }; el("fBio").onclick = function(){ modo(true); };
     el("cpTp").onclick = function(){ copia("/islandtp " + m.id, this); };
@@ -467,7 +471,7 @@ button,input{font:inherit;color:inherit}
 
   // carga
   function img(src){ return new Promise(function(ok, no){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = function(){ no(new Error(src)); }; i.src = src; }); }
-  var V = "?v=20261214a";
+  var V = "?v=20261226a";
   Promise.all([fetch("ilhas-mapa.json" + V).then(function(r){ return r.json(); }), img("mapa-base.jpg" + V), img("mapa-biomas.jpg" + V)]).then(function(v){
     dados = v[0]; base = v[1]; baseB = v[2]; ilhas = dados.ilhas; SC = dados.sc; HALF = dados.half;
     el("carregando").style.display = "none";
