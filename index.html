@@ -310,7 +310,7 @@ button,input{font:inherit;color:inherit}
   }
 
   // foto de cima de cada ilha, carregada so quando ela fica grande na tela
-  function urlFoto(d, bio){ return "ilhas/" + d.id + (bio ? "-b" : "") + ".jpg"; }
+  function urlFoto(d, bio){ return "ilhas/" + d.id + (bio ? "-b" : "") + ".jpg" + V; }
   function pegaFoto(d){
     var chave = d.id + (modoBio ? "-b" : ""), f = fotos[chave];
     if (!f){
@@ -566,7 +566,7 @@ button,input{font:inherit;color:inherit}
 
   // carga
   function img(src){ return new Promise(function(ok, no){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = function(){ no(new Error(src)); }; i.src = src; }); }
-  var V = "?v=20261226a";
+  var V = "?v=20261227a";
   Promise.all([fetch("ilhas-mapa.json" + V).then(function(r){ return r.json(); }), img("mapa-base.jpg" + V), img("mapa-biomas.jpg" + V)]).then(function(v){
     dados = v[0]; base = v[1]; baseB = v[2]; ilhas = dados.ilhas; SC = dados.sc; HALF = dados.half;
     el("carregando").style.display = "none";
