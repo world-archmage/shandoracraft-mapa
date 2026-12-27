@@ -38,6 +38,11 @@ button,input{font:inherit;color:inherit}
 #recLeg button{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;border:1px solid var(--line);background:rgba(10,20,38,.9);font-size:12px;cursor:pointer}
 #recLeg button[aria-pressed="false"]{opacity:.45}
 #recLeg b{width:9px;height:9px;border-radius:50%;background:var(--t)}
+#rotaLeg{position:absolute;left:12px;bottom:46px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 24px);z-index:3}
+#rotaLeg[hidden]{display:none}
+#rotaLeg button{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;border:1px solid var(--line);background:rgba(10,20,38,.9);font-size:12px;cursor:pointer}
+#rotaLeg button[aria-pressed="false"]{opacity:.45}
+#rotaLeg b{width:9px;height:9px;border-radius:50%;background:var(--t)}
 </style>
 </head>
 <body>
@@ -79,6 +84,7 @@ button,input{font:inherit;color:inherit}
     <button class="tool" id="bBio" aria-pressed="false" title="Colorir o mapa pelos biomas">Biomas</button>
     <button class="tool" id="bNum" aria-pressed="true">Números</button>
     <button class="tool" id="bGrade" aria-pressed="false">Grade</button>
+    <button class="tool" id="bRotas" aria-pressed="false" title="Rotas da Log Pose">Rotas</button>
     <button class="tool" id="bTudo">Mundo todo</button>
     <a class="tool" href="devlog.html" style="text-decoration:none;color:inherit">Devlog</a>
     <a class="tool" href="equipe/" style="text-decoration:none;color:inherit">Painel da equipe</a>
@@ -134,6 +140,7 @@ button,input{font:inherit;color:inherit}
     <div class="tip" id="tip"></div>
     <div id="rec"></div>
     <div id="recLeg"></div>
+    <div id="rotaLeg" hidden></div>
     <div class="coords"><span id="cursor">x 0 · z 0</span><span class="escala"><b id="escBarra"></b><span id="escTxt"></span></span></div>
   </div>
   <aside class="panel" id="painel" aria-live="polite"></aside>
@@ -149,7 +156,12 @@ button,input{font:inherit;color:inherit}
   var stage = document.getElementById("stage"), tip = document.getElementById("tip");
   var painel = document.getElementById("painel");
   var dados = null, base = null, baseB = null, fotos = {}, ilhas = [], modoBio = false;
-  var vis = {"Grande":true,"Média":true,"Pequena":true}, mostraNum = true, mostraGrade = false;
+  var vis = {"Grande":true,"Média":true,"Pequena":true}, mostraNum = true, mostraGrade = false, mostraRotas = false;
+  // cópia de rpg/.../core/Rota.java (sem a do beta): mudou lá, mude aqui
+  var ROTAS = [["Vermelha","#ff5555","P4 P9 P11 P18 M12 P29 G3"], ["Laranja","#ffaa00","P1 M3 P11 M8 M13 P32 G3"],
+    ["Amarela","#ffff55","M1 M3 P12 P17 P25 M19 G4"], ["Verde","#55ff55","P2 P8 M6 P17 M14 P44 G4"],
+    ["Azul","#5555ff","P3 M5 P22 M11 P27 P30 G5"], ["Magenta","#ff55ff","P3 P7 P13 M9 M14 P28 G5"]];
+  var rotaOff = {};
   var cw = 0, ch = 0, dpr = 1;
   var view = {x:0, z:0, k:0.02}, kMin = 0.01, kMax = 4;
   var sel = null, hover = null, sujo = true, anim = null;
@@ -277,6 +289,7 @@ button,input{font:inherit;color:inherit}
       ctx.strokeStyle = "rgba(244,247,251,.35)"; ctx.lineWidth = 1;
       ctx.strokeRect(c[0] - lado / 2 + .5, c[1] - lado / 2 + .5, lado - 1, lado - 1);
     }
+    if (mostraRotas) desenhaRotas();
     // marcadores
     ctx.textBaseline = "middle";
     for (var j = 0; j < ilhas.length; j++){
@@ -319,6 +332,21 @@ button,input{font:inherit;color:inherit}
       f.src = urlFoto(d, modoBio);
     }
     return f.ok ? f : null;
+  }
+
+  function desenhaRotas(){
+    ctx.lineJoin = ctx.lineCap = "round";
+    ROTAS.forEach(function(r, i){
+      if (rotaOff[r[0]]) return;
+      // a rota inteira anda um pouco na diagonal, para os trechos em comum não se cobrirem
+      var lado = (i - (ROTAS.length - 1) / 2) * 2.5;
+      ctx.beginPath();
+      ["start"].concat(r[2].split(" ")).forEach(function(id){
+        var m = ilhas.find(function(x){ return x.id === id; }); if (!m) return;
+        var p = paraTela(m.x, m.z); ctx.lineTo(p[0] + lado, p[1] + lado);
+      });
+      ctx.strokeStyle = r[1]; ctx.lineWidth = 2.5; ctx.stroke();
+    });
   }
 
   function desenhaGrade(){
@@ -482,6 +510,16 @@ button,input{font:inherit;color:inherit}
   el("bNum").addEventListener("click", function(){ mostraNum = !mostraNum; this.setAttribute("aria-pressed", mostraNum); sujo = true; });
   el("bBio").addEventListener("click", function(){ modoBio = !modoBio; this.setAttribute("aria-pressed", modoBio); if (sel) ficha(sel); else resumo(); sujo = true; });
   el("bGrade").addEventListener("click", function(){ mostraGrade = !mostraGrade; this.setAttribute("aria-pressed", mostraGrade); sujo = true; });
+  el("bRotas").addEventListener("click", function(){
+    mostraRotas = !mostraRotas; this.setAttribute("aria-pressed", mostraRotas); el("rotaLeg").hidden = !mostraRotas; sujo = true;
+  });
+  ROTAS.forEach(function(r){
+    var b = document.createElement("button");
+    b.style.setProperty("--t", r[1]); b.setAttribute("aria-pressed", "true"); b.innerHTML = "<b></b>" + r[0];
+    b.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+    b.onclick = function(){ rotaOff[r[0]] = !rotaOff[r[0]]; b.setAttribute("aria-pressed", !rotaOff[r[0]]); sujo = true; };
+    el("rotaLeg").appendChild(b);
+  });
   el("bTudo").addEventListener("click", function(){ selecionar(null); mundoTodo(); });
   document.addEventListener("keydown", function(e){
     if (e.key === "Escape" && document.activeElement !== busca){ selecionar(null); mundoTodo(); }
