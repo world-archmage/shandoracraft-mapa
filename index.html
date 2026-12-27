@@ -484,7 +484,7 @@ button,input{font:inherit;color:inherit}
   el("bGrade").addEventListener("click", function(){ mostraGrade = !mostraGrade; this.setAttribute("aria-pressed", mostraGrade); sujo = true; });
   el("bTudo").addEventListener("click", function(){ selecionar(null); mundoTodo(); });
   document.addEventListener("keydown", function(e){
-    if (e.key === "Escape" && document.activeElement !== busca){ selecionar(null); }
+    if (e.key === "Escape" && document.activeElement !== busca){ selecionar(null); mundoTodo(); }
     if (e.key === "/" && document.activeElement !== busca){ e.preventDefault(); busca.focus(); }
   });
 
@@ -527,6 +527,12 @@ button,input{font:inherit;color:inherit}
       tip.textContent = "#" + h.n + " · " + h.id + " · " + h.tam;
       tip.style.display = "block"; tip.style.left = Math.min(sx + 14, cw - 190) + "px"; tip.style.top = (sz + 14) + "px";
     } else tip.style.display = "none";
+  });
+  // no palco e não no canvas: com o ponteiro capturado, o dblclick chega no palco
+  stage.addEventListener("dblclick", function(e){
+    if (e.target.closest("button")) return;
+    var r = stage.getBoundingClientRect(), m = acha(e.clientX - r.left, e.clientY - r.top) || sel;
+    if (m) selecionar(m, true);
   });
   function solta(e){
     var tinha = npts();
