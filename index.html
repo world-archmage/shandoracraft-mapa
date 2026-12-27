@@ -23,6 +23,22 @@ body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--body);display:fl
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 </style>
+<style>
+#rec{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+.r{position:absolute;left:0;top:0;width:76px;margin:-24px 0 0 -38px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.r i{width:48px;height:48px;border-radius:50%;background:rgba(10,20,38,.93);border:2px solid var(--t);display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.5);animation:sai .28s ease-out}
+.r img{width:30px;height:30px;object-fit:contain;image-rendering:pixelated}
+.r span{font:600 11.5px/1.15 var(--body);padding:2px 5px;border-radius:4px;background:rgba(10,20,38,.88)}
+#rec.baixo .r{width:64px;margin:-18px 0 0 -32px;gap:1px}
+#rec.baixo i{width:36px;height:36px}
+#rec.baixo img{width:22px;height:22px}
+#rec.baixo span{font-size:9.5px;padding:1px 3px}
+@keyframes sai{from{transform:scale(.6)}}
+#recLeg{position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 24px);z-index:3}
+#recLeg button{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;border:1px solid var(--line);background:rgba(10,20,38,.9);font-size:12px;cursor:pointer}
+#recLeg button[aria-pressed="false"]{opacity:.45}
+#recLeg b{width:9px;height:9px;border-radius:50%;background:var(--t)}
+</style>
 </head>
 <body>
 
@@ -116,11 +132,14 @@ button,input{font:inherit;color:inherit}
     <canvas id="mapa" aria-label="Mapa com as ilhas numeradas"></canvas>
     <div class="carregando" id="carregando">Carregando o mapa...</div>
     <div class="tip" id="tip"></div>
+    <div id="rec"></div>
+    <div id="recLeg"></div>
     <div class="coords"><span id="cursor">x 0 · z 0</span><span class="escala"><b id="escBarra"></b><span id="escTxt"></span></span></div>
   </div>
   <aside class="panel" id="painel" aria-live="polite"></aside>
 </div>
 
+<script src="equipe/config.js"></script>
 <script>
 (function(){
   var SC = 8, HALF = 1600;                 // mapa-base.jpg: 8 blocos por pixel (valores reais vêm do ilhas-mapa.json)
@@ -153,6 +172,78 @@ button,input{font:inherit;color:inherit}
     var passos = [250, 500, 1000, 2500, 5000, 10000];
     for (var i = 0; i < passos.length; i++) if (passos[i] * view.k >= 90) return passos[i];
     return 10000;
+  }
+
+  var ICONES = {'abelha': 'honeycomb', 'abeto': 'spruce_sapling', 'abóbora': 'pumpkin', 'acácia': 'acacia_sapling', 'ametista': 'amethyst_shard', 'areia vermelha': 'red_sand', 'bagas brilhantes': 'glow_berries', 'bambu': 'bamboo', 'batata': 'potato', 'beterraba': 'beetroot', 'bétula': 'birch_sapling', 'cabra': 'goat_horn', 'cacau': 'cocoa_beans', 'cacto': 'cactus', 'camelo': 'camel_spawn_egg', 'cana-de-açúcar': 'sugar_cane', 'carvalho': 'oak_sapling', 'carvalho escuro': 'dark_oak_sapling', 'carvalho pálido': 'pale_oak_sapling', 'carvão': 'coal', 'cenoura': 'carrot', 'cerejeira': 'cherry_sapling', 'cobre': 'copper_ingot', 'coelho': 'rabbit_foot', 'cogumelo marrom': 'brown_mushroom', 'cogumelo vermelho': 'red_mushroom', 'corais': 'brain_coral', 'corante rosa': 'pink_dye', 'diamante': 'diamond', 'enxofre': 'sulfur', 'espeleotema': 'pointed_dripstone', 'ferro': 'iron_ingot', 'flores': 'poppy', 'galinha': 'egg', 'gato': 'string', 'gelo': 'ice', 'gelo compactado': 'packed_ice', 'lava': 'lava_bucket', 'lobo': 'bone', 'lápis-lazúli': 'lapis_lazuli', 'mangue': 'mangrove_propagule', 'melancia': 'melon_slice', 'mooshroom': 'mushroom_stew', 'neve': 'snowball', 'ouro': 'gold_ingot', 'ovelha': 'white_wool', 'peixes': 'cod', 'porco': 'porkchop', 'raposa': 'sweet_berries', 'redstone': 'redstone', 'sculk': 'sculk', 'selva': 'jungle_sapling', 'slime': 'slime_ball', 'tatu': 'armadillo_scute', 'terracotta': 'terracotta', 'vaca': 'beef'};
+  var TIPOS = {"Minério":"#c9d3e3","Madeira":"#c98d55","Plantas e colheita":"#77c96a","Pesca":"#6fb7ff","Animais":"#f29aa8","Item raro":"#c792ff","Outro":"#f2c14e"};
+  var tipoOff = {}, recDe = null, recEls = [];
+  // o painel manda: se a consulta responder, a cópia do ilhas-mapa.json é descartada
+  function doPainel(){
+    if (!window.CONFIG || !window.CONFIG.url) return;
+    fetch(window.CONFIG.url + "?publico=ilhas").then(function(r){ return r.json(); }).then(aplicaPainel)
+      .catch(function(e){ console.warn("painel fora do ar, usando a cópia", e); });
+  }
+  function aplicaPainel(j){
+    if (!j || !Array.isArray(j.ilhas)) return;
+    ilhas.forEach(function(m){ delete m.rec; delete m.qtd; });
+    j.ilhas.forEach(function(f){
+      var m = ilhas.find(function(x){ return x.n === f.ilha; });
+      if (!m) return;
+      if (f.nivelMin) m.nivel = f.nivelMax && f.nivelMax !== f.nivelMin ? f.nivelMin + "–" + f.nivelMax : f.nivelMin;
+      (f.recursos || []).forEach(function(r){
+        if (!r.nome) return;
+        var t = TIPOS[r.tipo] ? r.tipo : "Outro";
+        ((m.rec = m.rec || {})[t] = m.rec[t] || []).push(r.nome);
+        if (r.abundancia) (m.qtd = m.qtd || {})[r.nome] = r.abundancia;
+      });
+    });
+    recDe = null; sujo = true;
+    if (sel) ficha(sel);
+  }
+  function montaRecursos(){
+    recDe = sel; recEls = [];
+    var caixa = el("rec"), leg = el("recLeg"), rec = (sel && sel.rec) || {};
+    caixa.innerHTML = ""; leg.innerHTML = "";
+    var tipos = Object.keys(TIPOS).filter(function(t){ return rec[t]; });
+    tipos.forEach(function(t){
+      var b = document.createElement("button");
+      b.style.setProperty("--t", TIPOS[t]); b.setAttribute("aria-pressed", !tipoOff[t]);
+      b.innerHTML = "<b></b>" + esc(t) + " (" + rec[t].length + ")";
+      b.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+      b.onclick = function(){ tipoOff[t] = !tipoOff[t]; montaRecursos(); sujo = true; };
+      leg.appendChild(b);
+      if (tipoOff[t]) return;
+      rec[t].forEach(function(nome){
+        var d = document.createElement("div"), ic = ICONES[nome.toLowerCase()];
+        d.className = "r"; d.style.setProperty("--t", TIPOS[t]);
+        d.innerHTML = "<i>" + (ic ? '<img alt="" src="equipe/icones/' + ic + '.png">' : "?") + "</i><span>" + esc(nome) + (sel.qtd && sel.qtd[nome] ? "<br><small>" + esc(sel.qtd[nome]) + "</small>" : "") + "</span>";
+        caixa.appendChild(d); recEls.push(d);
+      });
+    });
+    if (sel && !tipos.length) leg.innerHTML = '<button type="button">Sem recursos cadastrados</button>';
+  }
+  // anel em volta da ilha; a posição de cada ícone não indica onde o recurso nasce
+  function poeRecursos(){
+    if (recDe !== sel) montaRecursos();
+    var longe = !sel || sel.fl * view.k < 60; // zoom afastado: os ícones ficariam soltos no mar
+    el("rec").hidden = longe;
+    if (longe) return;
+    var c = paraTela(sel.fx, sel.fz), n = recEls.length;
+    var baixo = cw < 520 || ch < 420;
+    el("rec").classList.toggle("baixo", baixo);
+    if (baixo){ // tela pequena: o anel não cabe, vira fileiras no pé do mapa
+      var col = Math.max(1, Math.min(n, Math.floor(cw / 64))), lin = Math.ceil(n / col);
+      recEls.forEach(function(d, i){
+        d.style.transform = "translate(" + ((cw - col * 64) / 2 + 32 + (i % col) * 64) + "px," + (ch - 34 - (lin - Math.floor(i / col)) * 58 + 22) + "px)";
+      });
+      return;
+    }
+    var raio = Math.max(sel.fl * view.k / 2 + 34, 105, n * 66 / (2 * Math.PI));
+    var rx = Math.min(raio, cw / 2 - 42), ry = Math.min(raio, ch / 2 - 62);
+    recEls.forEach(function(d, i){
+      var a = -Math.PI / 2 + 2 * Math.PI * i / n;
+      d.style.transform = "translate(" + (c[0] + Math.cos(a) * rx) + "px," + (c[1] + Math.sin(a) * ry) + "px)";
+    });
   }
 
   function desenha(){
@@ -210,6 +301,7 @@ button,input{font:inherit;color:inherit}
         ctx.fillStyle = ativo ? "#ffffff" : COR[m.tam]; ctx.fillText(txt, tx, tz);
       }
     }
+    poeRecursos();
     // escala
     var alvo = 90 / view.k, passos = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000], b = passos[0];
     for (var s = 0; s < passos.length; s++) if (passos[s] <= alvo) b = passos[s];
@@ -303,7 +395,7 @@ button,input{font:inherit;color:inherit}
       '<img class="foto" id="foto" alt="Mapa de cima da ilha ' + esc(m.id) + '" src="' + urlFoto(m, modoBio) + '">' +
       '<div class="acoes"><button class="btn" id="fTer" aria-pressed="' + !modoBio + '">Terreno</button><button class="btn" id="fBio" aria-pressed="' + modoBio + '">Biomas</button></div>' +
       '<dl class="dados">' +
-        (m.nivel ? '<dt>Nível</dt><dd>' + m.nivel + '</dd>' : '') +
+        (m.nivel ? '<dt>Nível</dt><dd>' + esc(m.nivel) + '</dd>' : '') +
         '<dt>Tamanho</dt><dd>' + esc(m.tam) + '</dd>' +
         '<dt>Forma</dt><dd>' + esc(m.forma) + '</dd>' +
         (m.esp ? '<dt>Especial</dt><dd>' + esc(m.esp) + '</dd>' : '') +
@@ -313,9 +405,6 @@ button,input{font:inherit;color:inherit}
         '<dt>Altura</dt><dd>até y ' + m.alturaMax + ' (média ' + m.alturaMedia + ')</dd>' +
         (m.mar && m.mar.length ? '<dt>Mar</dt><dd>' + m.mar.map(function(b){ return esc(dados.biomas[b] || b); }).join(", ") + '</dd>' : '') +
       '</dl>' +
-      (m.rec ? '<div><h3 style="margin:0 0 6px;font:700 18px/1 var(--display)">Recursos</h3><dl class="dados">' + Object.keys(m.rec).map(function(t){
-        return '<dt>' + esc(t) + '</dt><dd>' + m.rec[t].map(esc).join(", ") + '</dd>';
-      }).join("") + '</dl></div>' : '') +
       '<div><h3 style="margin:0 0 6px;font:700 18px/1 var(--display)">Biomas</h3><ul class="bio-leg">' + (m.biomas || []).map(function(b){
         return '<li><i style="background:' + dados.cores[b[0]] + '"></i><span>' + esc(dados.biomas[b[0]] || b[0]) + '</span><b>' + b[1].toLocaleString("pt-BR") + '%</b></li>';
       }).join("") + '</ul></div>' +
@@ -339,7 +428,7 @@ button,input{font:inherit;color:inherit}
       ficha(m);
       try { history.replaceState(null, "", "#ilha-" + m.n); } catch (e) { try { location.hash = "ilha-" + m.n; } catch (e2) {} }
       if (voar){
-        var alvo = Math.min(cw, ch) * 0.55 / Math.max(m.fl, 120);
+        var alvo = Math.min(cw, ch) * 0.45 / Math.max(m.fl, 120);
         voarPara(m.fx, m.fz, alvo, 650);
       }
     } else {
@@ -466,7 +555,7 @@ button,input{font:inherit;color:inherit}
     view.x = antes[0] - (sx - cw / 2) / view.k; view.z = antes[1] - (sz - ch / 2) / view.k; sujo = true;
   }, {passive: false});
 
-  window.addEventListener("resize", resize);
+  new ResizeObserver(resize).observe(stage); // no celular o palco encolhe quando a ficha abre, sem a janela mudar
   window.addEventListener("hashchange", daHash);
 
   // carga
@@ -478,6 +567,7 @@ button,input{font:inherit;color:inherit}
     resize(); view.k = kMin; view.x = 0; view.z = 0;
     resumo();
     if (!daHash()) sujo = true;
+    doPainel();
     requestAnimationFrame(loop);
   }).catch(function(err){
     el("carregando").textContent = "Não consegui carregar o mapa (" + err.message + "). Recarregue a página.";
