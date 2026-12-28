@@ -17,495 +17,241 @@
 <script>fetch("api/ping").then(function(r){if(r.ok)document.getElementById("lkEquipe").hidden=false}).catch(function(){})</script>
 <main>
 <h1>Devlog · ShandoraCraft 2</h1>
-<p class="sub">Servidor Minecraft de One Piece, para Java e Bedrock. Atualizado em 14 dez 2026.</p>
+<p class="sub">Servidor Minecraft de One Piece, para Java e Bedrock. Atualizado em 28 dez 2026.</p>
 
 <section>
-<h2>O projeto e as decisões<small>resumo</small></h2>
+<h2>Onde estamos<small>28 dez</small></h2>
 <ul>
-<li>Sandbox/RPG de One Piece para a comunidade: missões e eventos, profissões, bandos (tripulações), ilhas para conquistar e um arquipélago navegável.</li>
-<li>Regra de ouro: tudo funciona igual para Java e Bedrock. Só lógica do servidor: sem mod, sem resource pack, sem tecla ou tela especial. A única exceção liberada é um pacote de texturas e sons para o sistema do Músico, com versão para Java e para Bedrock.</li>
-<li>Sem teleporte livre, sem casa e sem comando de spawn para jogadores. O mundo é todo liberado desde o início, e o nível do jogador é que controla até onde ele aguenta ir. Ao morrer o jogador "cai", e só o Médico ressuscita. Cada bando tem um capitão.</li>
-<li>PvP liberado nos mares (com perda de alguns itens e dinheiro). Nas ilhas o PvP fica desligado, menos nas ilhas selvagens e nas vulneráveis. Vai existir um sistema de PK (punição para quem mata outros jogadores).</li>
-<li>Conquista de áreas: só quem está num bando pode capturar, e a vitória fica com o bando, não com o jogador.</li>
-<li>Uma ilha tem três estados: selvagem (ninguém a tomou), colonizada (tomada por um bando) e vulnerável (aberta a ataque, pode ser tomada por outro bando). A vulnerabilidade será agendada, no estilo captura de bandeira, e dura 1 hora ou até a ilha ser dominada.</li>
-<li>10 profissões (Capitão, Combatente, Navegador, Atirador, Cozinheiro, Médico, Carpinteiro, Arqueólogo, Músico e Timoneiro). Uma ativa por jogador; troca com espera de uma semana. A raça também troca com espera de uma semana.</li>
-<li>Nível máximo 60; a diferença de nível entre jogador e mob define XP e dano. O jogador também ganha XP ao visitar uma região nova pela primeira vez.</li>
-<li>Mobs nascem só nos pontos colocados à mão. Quanto mais jogadores perto do ponto, e quanto mais jogadores diferentes já visitaram a ilha, mais rápido o mob volta.</li>
-<li>Login com senha a cada entrada. Nether e End ficam de fora por enquanto. O teaser sai em 18 de dezembro de 2026; o resto do lançamento ainda não tem data.</li>
+<li>O servidor está no ar para testes da equipe, com um mundo novo de 80 ilhas, para Java e Bedrock.</li>
+<li>Já existem em código, e instalados: nível e combate novos, as 10 profissões, vilas vivas, conquista de ilhas, hotspots de recursos, PK, rotas da Log Pose, navios e centenas de modelos 3D.</li>
+<li>Boa parte disso ainda não foi testada dentro do jogo. O foco agora é testar, ajustar e espalhar os mobs pelas ilhas.</li>
+<li><b>Beta em 7 de janeiro de 2027 e lançamento em 14 de janeiro de 2027.</b> O lançamento vai até o nível 30.</li>
+</ul>
+</section>
+
+<section>
+<h2>O projeto e as decisões<small>regras do jogo</small></h2>
+<h3>A ideia</h3>
+<ul>
+<li>Sandbox/RPG de One Piece para uma comunidade: missões e eventos, profissões, bandos (tripulações), ilhas para conquistar e um arquipélago navegável.</li>
+<li>Regra de ouro: tudo funciona para Java e Bedrock. A lógica fica no servidor e nenhum mod, tecla ou tela especial é obrigatório.</li>
+<li>Há um resource pack do servidor, liberado para o Músico, as armas e armaduras novas, os modelos 3D dos mobs e os pratos do Cozinheiro.</li>
+<li>Existe um mod opcional para Java, o ShandoraHUD, com interface melhor. Quem não usa não perde nada.</li>
+<li>Itens exclusivos são itens do próprio Minecraft com nome e descrição; menus são comandos e telas de baú.</li>
+</ul>
+<h3>Mundo</h3>
+<ul>
+<li>Sem teleporte livre, sem casa, sem bases de bando com teleporte e sem comando de spawn para jogadores.</li>
+<li>O mundo é todo liberado desde o início; o nível do jogador é que diz até onde ele aguenta ir. Cada ilha tem o seu nível.</li>
+<li>O mundo não cria mobs sozinho: todo mob vem de um ponto colocado pela equipe.</li>
+<li>Nenhum mob comum do Minecraft: todo bicho e todo inimigo tem modelo 3D próprio, para o servidor controlar onde nasce e o que solta. Cruzar animais continua liberado, e o filhote também tem modelo próprio.</li>
+<li>Não existe Marinha como inimigo: os humanos hostis são três facções (Estradas, Montanhas e Piratas), cada uma com um jeito de lutar.</li>
+<li>A moeda se chama Berries, com preços na escala do real.</li>
+<li>Nether e End ficam de fora por enquanto. Login com senha a cada entrada. Mods de mapa e de navegação não são permitidos.</li>
+</ul>
+<h3>Morte e PvP</h3>
+<ul>
+<li>Quem toma o golpe final "cai" em vez de morrer, em qualquer lugar. Só o Médico levanta. Quem não quiser esperar usa /renascer e volta no último navio ou na última vila.</li>
+<li>O inventário é mantido, menos no saque de alto-mar.</li>
+<li>PvP ligado nos mares, nas ilhas selvagens e durante disputas; desligado nas ilhas colonizadas e na ilha inicial.</li>
+<li>PK: quem derruba jogadores ganha marca (amarela com 4, laranja com 8, vermelha com 12). Quanto maior a marca, mais perde ao ser saqueado (de 5% a 15% dos Berries e de 1 a 3 itens da mochila, nunca arma ou armadura equipada) e mais cara a multa; NPCs desconfiam, fogem, e o Guarda ataca o vermelho.</li>
+<li>Não marca: revidar em até 1 minuto, lutar na disputa de ilha, caçar quem é laranja ou vermelho e derrubar quem tem recompensa. A marca cai 1 ponto a cada 30 minutos sem derrubar ninguém, ou com pagamento.</li>
+<li>Saque só em alto-mar (a mais de 100 blocos das ilhas), só se o derrubado renascer, e quem foi saqueado fica 1 hora protegido. O Capitão pode pôr recompensa em quem tem marca.</li>
+</ul>
+<h3>Bandos e ilhas</h3>
+<ul>
+<li>Só quem está num bando conquista ilha, e a vitória é do bando.</li>
+<li>Ilha selvagem: a disputa abre na hora, dura 1 hora e qualquer bando participa. Ilha colonizada: o ataque é declarado e a disputa acontece no sábado às 18h (Brasília), entre o dono e quem declarou.</li>
+<li>Toma o ponto quem ficar 6 minutos sozinho nele; inimigo por perto trava a contagem. Leva a ilha quem estiver com o ponto no fim.</li>
+<li>O bando dono fica com 30% do que é vendido na vila, pode mexer na ilha (menos nos canteiros), escolher o lugar dos moradores, coletar os recursos e hastear a própria Jolly Roger.</li>
+</ul>
+<h3>Progressão</h3>
+<ul>
+<li>Nível máximo 60, com cerca de 80 horas de jogo do 1 ao 60. A diferença de nível entre jogador e alvo define dano e XP.</li>
+<li>Para ganhar XP, loot ou contar missão é preciso causar pelo menos 5% do dano no mob (ou curar quem lutou). Até 100 mobs por hora rendem XP, com bônus de descanso para quem fica offline.</li>
+<li>10 profissões, uma ativa por jogador, com troca uma vez por semana. A profissão sobe só com XP próprio, do nível 1 ao 5. Raças também vão trocar com espera de uma semana.</li>
+<li>Profissão é ofício, não classe de combate: nenhuma dá bônus grande de dano (teto de 12%). O papel na luta (tanque, curador ou dano) vem das armas e armaduras.</li>
+<li>Armas não têm durabilidade. Só ferramentas recebem encantamento, e só pelo Arqueólogo; mesa de encantamento e bigorna são fechadas. Poções só pelo Médico; mapas só pelo Navegador; bússola e magnetita fechadas.</li>
+</ul>
+<h3>Datas</h3>
+<ul>
+<li>Beta em 7 de janeiro de 2027, pelo mesmo caminho do lançamento: nascer na P1 e seguir para a Ilha do Amanhecer.</li>
+<li>Lançamento em 14 de janeiro de 2027.</li>
 </ul>
 </section>
 
 <section>
 <h2>O que já foi desenvolvido<small>feito</small></h2>
+<h3>Mundo e mapa</h3>
 <ul>
-<li>Arquipélago de 151 ilhas, gerado, salvo e com backup; mapa interativo e planilha das ilhas.</li>
-<li>Mapa interativo refeito a partir do mundo novo de 80 ilhas já gerado: foto de cima de cada ilha, com alternância entre terreno e biomas (cada bioma com cor e porcentagem).</li>
-<li>Servidor rodando para Java e Bedrock no mesmo mundo, com login por senha, cargos e mensagens em português.</li>
-<li>Mundo sem mobs naturais; mobs colocados à mão, com vida, ataques, drops e nível próprios, e alguns com aparência de jogador (Pirata e Capitão Pirata).</li>
-<li>Nível até o 60 com XP; combate pela diferença de nível; cor do nome do mob por nível (como em WoW); crítico de queda e headshot com flecha; painel "Estatísticas" na tela. Tudo isso já funciona no Java.</li>
-<li>Painel da equipe (uso interno) para cadastrar NPCs, mobs, missões e itens, com tudo salvo numa planilha e acesso por senha da equipe. Mostra como cada coisa fica no jogo: o item com o ícone e a descrição colorida, o NPC com a skin em 3D e o nome em cima da cabeça, a força dos mobs pelo nível e o cartão de cada missão. Tem escolha do item base pelos ícones do Minecraft, ajuda para colorir nomes e envio da skin dos NPCs. Agora também tem a ficha de cada ilha: nome, estado, recursos, locais de interesse, dungeons possíveis, conquista por bando e eventos, com o mapa e os biomas da ilha ao lado.</li>
-<li>Bandos: criar um bando, convidar, cargos (capitão, oficial, tripulante), cofre, baú compartilhado, aliados e inimigos, chat do bando e ranking.</li>
-<li>Conquista de áreas: evento em que os bandos disputam uma área. Só quem está num bando captura; o placar, o holograma e o anúncio mostram o bando que está dominando e o que venceu. Já foi testado no jogo.</li>
-<li>Economia instalada: dinheiro dos jogadores, lojas em menu e lojas de baú dos próprios jogadores. As lojas prontas do plugin ficaram desligadas até definirmos os preços.</li>
-<li>NPCs com diálogo e missões, com uma missão de exemplo funcionando (o Marujo Bêbado).</li>
-<li>Todos os plugins novos traduzidos para o português.</li>
-<li>Ferramentas da equipe: proteção de áreas, edição do mundo e registro de quem mexeu em quê.</li>
-<li>Dungeons instanciadas: o plugin está completo para teste e a dungeon de teste já está montada. O grupo se reúne numa região (ou fala com um NPC), espera na sala de espera e entra numa cópia própria, com monstros e chefe. Ao matar o chefe, uma contagem leva todos de volta. Aprovado nos testes do construtor; falta a equipe testar.</li>
-<li>Sentinela Pirata: primeiro mob criado pelo novo plugin de mobs (um arquivo só descreve o mob, a aparência e onde ele nasce). Fica de vigia numa torre, atira de longe com arco, tem nível 10 e vida e dano pela tabela de nível. O ajuste da patrulha ainda está em teste.</li>
-<li>Dungeons instanciadas agora são protegidas: dentro delas só se mexe em alavancas, botões e placas de pressão, e o tamanho mínimo do grupo pode ser mudado por dungeon sem reiniciar o servidor.</li>
-<li>Conquista de área: o placar passou a mostrar a porcentagem de progresso, e corrigimos o painel para mostrar o bando que domina, e não o jogador. Também descobrimos que quem é administrador por "op" não conta na captura; a equipe vai usar um grupo de administração no lugar.</li>
-<li>Esqueleto das Ruínas (comum e elite): sempre nível 10, ficam parados até verem um jogador, perseguem e voltam ao lugar de origem quando perdem o alvo.</li>
+<li>Arquipélago novo de 80 ilhas (grandes, médias e pequenas), com rios, lagos, praias, vulcão, naufrágios e biomas em zonas dentro de cada ilha. Gerado, salvo e com backup.</li>
+<li>Regiões de proteção criadas para cada ilha, com aviso ao entrar, e nível definido por ilha.</li>
+<li>Mapa interativo no site: foto de cima de cada ilha, terreno e biomas, nível, recursos em ícones, zoom e as rotas da Log Pose (que dá para mostrar e esconder).</li>
+</ul>
+<h3>Log Pose e rotas</h3>
+<ul>
+<li>Cada Log Pose segue uma de seis rotas (Vermelha, Laranja, Amarela, Verde, Azul e Magenta), sorteada quando é fabricada. As ilhas vão do nível 5 ao 30 e as rotas se cruzam no caminho.</li>
+<li>Ela grava por 10 minutos numa ilha da rota e aponta a seguinte. A Eternal Pose leva a ilhas já visitadas.</li>
+<li>O jogador nasce numa ilha pequena e vai até a Ilha do Amanhecer, de onde começam as rotas.</li>
+</ul>
+<h3>Combate e equipamento</h3>
+<ul>
+<li>Combate refeito: pontos de atributo, fichas por build, estado de combate, vida que volta fora de combate (2% por segundo depois de 8 segundos) e ameaça para o tanque.</li>
+<li>20 armas novas (lâminas, machados e maças, arcos, pistola, mosquete, estilingue e arpão), cada família com habilidades próprias movidas a Ímpeto. Katana com crítico no saque.</li>
+<li>Pistola, Mosquete e Estilingue com munição própria, projéteis com visual e som.</li>
+<li>Armaduras leve, média e pesada, com bônus de conjunto com 2 e 4 peças. Escudo que segura golpes pesados.</li>
+<li>Equipamento com nível de item e raridades (até Lendário), sempre indestrutível. O que cai acompanha o nível do equipamento do jogador.</li>
+<li>Rolada: agachar duas vezes avança e desvia, gastando Ímpeto (quem usa escudo não rola).</li>
+<li>Habilidades das profissões com efeitos e sons; curas e reanimar com tempo de conjuração que o dano interrompe.</li>
+<li>Ficha do personagem em /estatisticas, com inspeção de outros jogadores.</li>
+<li>Simulações e testes automáticos de combate para medir o equilíbrio das 20 armas.</li>
+</ul>
+<h3>Mobs</h3>
+<ul>
+<li>Cerca de 180 modelos 3D aparecendo no Java e no Bedrock: animais mansos, feras, voadores, répteis, bichos do mar e do gelo (baleia, reis do mar, Kraken, tubarão), humanoides, chefes, filhotes e montarias.</li>
+<li>Sons próprios para a maioria dos bichos e inimigos.</li>
+<li>Três facções de inimigos com vários arquétipos, armas modeladas, cotovelo e joelho e golpes animados.</li>
+<li>Golpes especiais com aviso no chão, que dá para desviar ou interromper: chuva de flechas, gancho que puxa, barril explosivo, dinamite, teia que prende, onda do Kraken e outros. Os golpes até o nível 30 foram testados no jogo.</li>
+<li>Inimigos raros com mecânicas próprias, e alguns animais mudam de comportamento: a ovelha é tosquiada no próprio modelo e há um pássaro que sempre aponta para o sul.</li>
+<li>Nome, nível e vida em cima do modelo; o nome muda de cor conforme a diferença de nível.</li>
+<li>Drops por mob, por ponto de nascimento e por nível, incluindo os materiais das profissões.</li>
+</ul>
+<h3>Profissões</h3>
+<p class="d">As dez estão programadas e instaladas; quase nada testado no jogo.</p>
+<ul>
+<li><b>Capitão:</b> doma animais (até 5 pets, um lutando por vez), conta e recompensa do bando, Jolly Roger, isca de Den Den Mushi para conversa privada e Haki do Rei.</li>
+<li><b>Combatente:</b> forja armas e armaduras com materiais, desmancha na bancada, posturas temporárias (Samurai, Marinheiro e Caçador) e Pedra de Amolar.</li>
+<li><b>Navegador:</b> mapas, Log Pose, Eternal Pose, Carta Náutica do tesouro, Astrolábio, Vivre Card e Isca de Mar Aberto.</li>
+<li><b>Atirador:</b> fabrica as munições, economiza carga, recarrega mais rápido e ganha o Haki da Observação.</li>
+<li><b>Cozinheiro:</b> 11 pratos com desenho próprio, arroz plantável (Onigiri e Curry) e mais rendimento na colheita e no preparo.</li>
+<li><b>Médico:</b> levanta quem cai, faz curativos, remédios, poções, Antídoto e Rumble Ball.</li>
+<li><b>Carpinteiro:</b> monta as bancadas, desperta escudos, faz a Muralha, o Barco Reforçado e as peças de navio.</li>
+<li><b>Arqueólogo:</b> acha Pergaminhos Antigos em blocos suspeitos, estuda e encanta ferramentas para sempre, usa a Lente de Ohara, escava ruínas e decifra receitas do Médico.</li>
+<li><b>Músico:</b> quatro instrumentos, quatro músicas com buffs leves e Concerto em grupo. Nunca cura.</li>
+<li><b>Timoneiro:</b> menos dano no mar, Haki do Armamento, navios maiores e âncora.</li>
+</ul>
+<h3>Vilas vivas</h3>
+<ul>
+<li>As vilas dos NPCs são geradas sozinhas pelo relevo, em três tamanhos, com estilo pelo bioma (inclusive palafitas sobre o mar), ruas, pontes, torre de vigia e proteção.</li>
+<li>Qualquer jogador faz a vila crescer: pedidos do dia e material mantêm a satisfação, e uma vila cuidada ganha uma construção por dia. Descuidada, ela para e se apaga.</li>
+<li>Dez moradores com casa, cama e função. Eles andam, dormem, olham para quem chega, conversam e atendem no balcão.</li>
+<li>Mercado com estoque e caixa de verdade: o preço muda com o estoque, a ilha vende barato o que os seus recursos produzem e há limite diário de venda por jogador.</li>
+<li>Vilas maiores atraem inimigos mais fortes.</li>
+<li>Troca entre jogadores próximos por /troca, com itens e Berries.</li>
+</ul>
+<h3>Recursos</h3>
+<ul>
+<li>Hotspots: construções indestrutíveis (mina com salão subterrâneo, mini porto, ruína) com recursos que se esgotam e voltam em cerca de 30 minutos. Ilha com dono: só o bando dono coleta. Vila satisfeita acelera; devastar a mina irrita a vila.</li>
+<li>Mensagem na Garrafa, baú do tesouro pela Carta Náutica e pontos de pesca em alto-mar que mudam de lugar.</li>
+<li>Pesca refeita, baús de tesouro com conteúdo do servidor (cada jogador abre o seu) e análise de equilíbrio entre recursos e receitas.</li>
+</ul>
+<h3>Missões e NPCs</h3>
+<ul>
+<li>Editor de missões e de NPCs no próprio jogo, com aparência, falas, rotinas de sono, pesca, voo de ave e passeio.</li>
+<li>Primeira ilha com história escrita (Vila Foosha, 14 missões). As missões estão fora do ar por enquanto para ajustes.</li>
+</ul>
+<h3>Dungeons e navios</h3>
+<ul>
+<li>Dungeons instanciadas prontas para teste: cada grupo entra numa cópia própria, protegida, com chefe, tempo máximo e espera para repetir.</li>
+<li>Navios: aparecem no Java e no Bedrock. Já há dono, planta, reparo, âncora e turbulência. Canhões ficaram para depois.</li>
+</ul>
+<h3>Ferramentas da equipe</h3>
+<ul>
+<li>Painel de cadastros e editor de mapa próprio para pontos de mobs, ilhas, drops e itens, com envio ao servidor, backup e desfazer.</li>
+<li>Proteção de áreas, edição do mundo, registro de quem mexeu em quê, cargos e prefixos, backups e autocompletar em todos os comandos.</li>
 </ul>
 </section>
 
 <section>
-<h2>O que falta desenvolver<small>a fazer</small></h2>
+<h2>Linha do tempo<small>dezembro</small></h2>
 <ul>
-<li>Sistema de nível no Bedrock (painel, cores dos nomes e combate).</li>
-<li>Limite de XP por hora e descanso para quem fica offline.</li>
-<li>Profissões, com níveis e habilidades, e as raças.</li>
-<li>Corpo caído e o trabalho do Médico.</li>
-<li>Posse de ilha: ligar a conquista aos estados da ilha (selvagem, colonizada, vulnerável) e às áreas de cada bando.</li>
-<li>Preços e lojas da economia, minérios que reaparecem em pontos especiais, eventos dos Yonkous e o catálogo de missões.</li>
-<li>Pontos de nascimento de mobs pelo mapa, com o respawn mais rápido conforme os jogadores por perto e os visitantes da ilha.</li>
-<li>XP por visitar regiões novas.</li>
-<li>Sistema de PK e PvP ligado ou desligado por ilha, conforme o estado dela.</li>
-<li>Dungeons instanciadas: teste da equipe, teste no Bedrock, proteção da arena contra construção e as dungeons de verdade (só existe a de teste).</li>
-<li>Testes com jogadores de Bedrock (no momento não dá para testar) e escolha da hospedagem.</li>
+<li><b>Até 13:</b> base do servidor, nível, painel da equipe, bandos, conquista e dungeons.</li>
+<li><b>13 a 14:</b> mundo novo de 80 ilhas, com rios, praias e biomas.</li>
+<li><b>15:</b> editores de mobs, itens e missões; Log Pose.</li>
+<li><b>17 a 19:</b> combate refeito, forja, ficha, 20 armas novas e o mod opcional.</li>
+<li><b>20 a 21:</b> revisão geral do combate, curva de XP nova.</li>
+<li><b>22 a 24:</b> modelos 3D e sons de todos os bichos.</li>
+<li><b>25:</b> vilas vivas, hotspots, conquista nova, corpo caído, navios e as 10 profissões.</li>
+<li><b>26:</b> piratas, filhotes, rotas da Log Pose e PK.</li>
+<li><b>27:</b> construções dos hotspots, editor de mapa, rolada e bloqueio de mods de mapa.</li>
+<li><b>28:</b> modelos das facções refeitos, golpes novos testados e primeiros pontos de mobs espalhados.</li>
+</ul>
+</section>
+
+<section>
+<h2>O que falta<small>a fazer</small></h2>
+<h3>Testar no jogo</h3>
+<ul>
+<li>Profissões, vilas, conquista, hotspots, PK, rotas da Log Pose, filhotes e a maior parte das armas novas.</li>
+<li>Os golpes dos mobs acima do nível 30.</li>
+<li>Jogadores de Bedrock em tudo, com atenção aos navios no celular (ainda travam), e desempenho com muita gente.</li>
+</ul>
+<h3>Construir e preencher</h3>
+<ul>
+<li>Pontos de mobs em todas as ilhas, com grupos para quem joga sozinho e para bandos.</li>
+<li>Escolher as ilhas com vila, criar os moradores nelas e marcar os pontos de conquista.</li>
+<li>As dungeons de verdade.</li>
+<li>Missões e história das ilhas; eventos dos Yonkous.</li>
+<li>Raças.</li>
+<li>Canhões e perigos no mar.</li>
+<li>XP por visitar regiões novas e respawn mais rápido em ilhas com mais movimento.</li>
+<li>Crédito aos autores das peças e texturas usadas, antes de abrir ao público.</li>
 </ul>
 </section>
 
 <section>
 <h2>Decisões em aberto<small>ainda sem definição</small></h2>
-<h3>Mundo e progressão</h3>
+<h3>Mundo, ilhas e economia</h3>
 <ul>
-<li>Como cada recurso reaparece: tempos, o que atrapalha a recuperação e como a insatisfação dos NPCs entra nisso.</li>
-<li>Se o Nether e o End voltam ao projeto e quando.</li>
+<li>Lista final das ilhas com vila e os valores de satisfação.</li>
+<li>Ajuste final de preços e de por onde o dinheiro sai, e o equilíbrio entre receitas e recursos.</li>
+<li>Se o Nether e o End voltam, e quando.</li>
 </ul>
-<h3>Conquista de ilhas e bandos</h3>
+<h3>Jogo</h3>
 <ul>
-<li>As regras da captura de bandeira das ilhas vulneráveis (a duração de 1 hora já está decidida).</li>
-<li>Dias e horários em que a bandeira do forte fica vulnerável, duração e como se marca ponto.</li>
-<li>Como ficam aliados, empates e reinício de uma disputa.</li>
-<li>Quanto o bando dono da ilha recebe das vendas dos NPCs e como isso é cobrado.</li>
-<li>Direitos de visitantes e regras das áreas de cada bando.</li>
-<li>Se os bandos terão bases com teleporte: o plugin de bandos tem, e isso vai contra a regra de não ter casa nem teleporte.</li>
-<li>Como o dinheiro das ilhas chega ao cofre do bando dono.</li>
-</ul>
-<h3>Morte e PvP</h3>
-<ul>
-<li>O que o PK faz: marca, recompensa pela cabeça, perda de itens ou dinheiro, e por quanto tempo. Se vale só onde o PvP é restrito ou também nos mares.</li>
-<li>Como o PvP liga e desliga em cada ilha quando o estado dela muda, e como isso convive com "cair em vez de morrer".</li>
-<li>O que se perde ao morrer no mar e como funciona o resgate e o retorno.</li>
-<li>Ideia em avaliação: ao morrer, reaparecer no próprio navio. Falta definir o que acontece se o navio estiver afundado, longe ou destruído, e se é o navio do bando.</li>
-</ul>
-<h3>Profissões e raças</h3>
-<ul>
-<li>Níveis e habilidades de cada uma das 10 profissões e o teto de progressão.</li>
-<li>Quais habilidades exigem a bancada especial.</li>
-<li>Se o bônus de XP da profissão certa será menor ou maior.</li>
-<li>Valores finais dos bônus e penalidades de cada raça (alguns ainda sem número).</li>
-</ul>
-<h3>Nível e combate</h3>
-<ul>
-<li>XP por visitar regiões: quais regiões contam, quanto XP cada uma dá e se o XP cai com o nível.</li>
-<li>Ideia em avaliação: XP por venda feita, com tempo de espera e proteção contra vender para si mesmo ou para uma segunda conta.</li>
-<li>Ideia em avaliação: poção de bônus de XP, dada pela equipe a quem engaja em roleplay. Falta definir o tamanho e a duração do bônus, como é entregue e se soma com o descanso offline.</li>
-</ul>
-<h3>Economia e navegação</h3>
-<ul>
-<li>Preços, de onde o dinheiro entra e para onde sai.</li>
-<li>Tipos de barco, velocidade, portos e como o Médico resgata.</li>
-<li>Eventos dos Yonkous e as regras de Laugh Tale.</li>
-</ul>
-<h3>Jogadores e acesso</h3>
-<ul>
-<li>Se haverá um comando para voltar ao ponto inicial.</li>
-<li>Se o bloqueio por país no login será ligado.</li>
+<li>Bônus e penalidades de cada raça.</li>
+<li>Portos, eventos dos Yonkous e regras de Laugh Tale.</li>
+<li>Ideias em avaliação: XP por venda e poção de XP para quem faz roleplay.</li>
+<li>Tempos de espera das dungeons e o que acontece quando o grupo inteiro cai.</li>
 </ul>
 <h3>Operação e lançamento</h3>
 <ul>
-<li>Hospedagem, quantidade de jogadores prevista, orçamento e licenças.</li>
-<li>Pré-geração do mundo: inteira, parcial ou sob demanda.</li>
-<li>Rotina de backup e teste de restauração.</li>
-<li>O que precisa passar nos testes para abrir um beta.</li>
-<li>Data de lançamento (não definida).</li>
+<li>Se o resource pack passa a ser obrigatório no Java (quem recusa não vê os mobs direito).</li>
+<li>Se o bloqueio por país no login será ligado.</li>
+<li>Quantidade de jogadores prevista, hospedagem, orçamento e licenças (o sistema de navios só permite uso sem fins comerciais).</li>
+<li>O que precisa passar nos testes para abrir o beta.</li>
 </ul>
 </section>
 
 <h1 style="font-size:26px;margin-top:32px">Detalhe por plugin</h1>
-<p class="sub">O que cada um já faz no servidor e o que ainda falta, incluindo os que ainda não foram instalados.</p>
+<p class="sub">O que cada peça faz no servidor.</p>
 
 <section>
-<h2>ShandoraRPG (nosso, em desenvolvimento)</h2>
-<p class="d">Plugin feito por nós: controla nível, XP, dano por diferença de nível e a cor do nome dos mobs.</p>
-<p class="k">Já configurado</p>
+<h2>Feitos por nós</h2>
 <ul>
-<li>Nível até o 60 e XP ao derrotar mobs.</li>
-<li>Dano e XP pela diferença de nível.</li>
-<li>Cor do nome do mob por nível.</li>
-<li>Crítico de queda e headshot com flecha.</li>
-<li>Painel "Estatísticas" no Java.</li>
-<li>Escolha de profissão (/profissao) com espera de uma semana para trocar.</li>
-</ul>
-<p class="k">Pronto no código, ainda não instalado nem testado no jogo</p>
-<ul>
-<li>Níveis de profissão (0 a 5) com XP próprio, que sobe com o jogo e exige a conquista de cada nível.</li>
-<li>Benefícios passivos por nível: vida do Capitão, Força do Combatente, alcance do Carpinteiro, Pressa do Arqueólogo, Resistência do Timoneiro e câmera afastada do Atirador.</li>
-<li>Bancadas de trabalho por profissão, com receitas exclusivas (aprendidas por nível ou por item).</li>
-<li>Poções só para o Médico; mapas, bússolas e lodestones só para o Navegador.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Habilidades ativas das profissões, o Músico e o encantamento só do Arqueólogo.</li>
-<li>Calibrar o XP de profissão com jogadores de verdade.</li>
-<li>Funcionar no Bedrock.</li>
-<li>XP por visitar uma região nova (uma vez por jogador).</li>
-<li>Limite de XP por hora e descanso offline.</li>
-<li>XP de missões (o espaço existe, nada o usa ainda).</li>
-<li>Controle de farm de XP.</li>
+<li><b>ShandoraCore:</b> nível, combate, profissões, armas e itens, mobs e rotas, num arquivo só.</li>
+<li><b>ShandoraVila:</b> vilas, mercado, moradores, conquista de ilhas, PK e troca.</li>
+<li><b>ShandoraHotspots:</b> recursos que se esgotam e renascem, ruínas e tesouros.</li>
+<li><b>ShandoraMissoes:</b> missões e NPCs criados no jogo.</li>
+<li><b>ShandoraDungeons:</b> dungeons em cópias separadas por grupo, de 4 a 10 jogadores (cada um acima de 4 sobe 1 nível dos monstros), até 3 cópias, com limite de 60 minutos até o nível 30 e 120 depois.</li>
+<li><b>ShandoraIntegracao:</b> liga os outros entre si: regiões e nível das ilhas, conquista por bando e skins.</li>
+<li><b>Ficha e AntiMapa:</b> ficha do personagem e bloqueio de mods de mapa.</li>
+<li><b>OnePieceMapGen:</b> gerou o arquipélago.</li>
+<li><b>ShandoraHUD (mod opcional de Java):</b> vida, atributos, alvo, grupo, missão, dungeon, números de dano e comparação de itens.</li>
 </ul>
 </section>
 
 <section>
-<h2>ShandoraIntegracao (nosso)</h2>
-<p class="d">Plugin feito por nós para ligar outros plugins entre si. Cada ligação funciona sozinha: se faltar um plugin, só ela desliga.</p>
-<p class="k">Já configurado</p>
+<h2>De terceiros</h2>
 <ul>
-<li>Liga a conquista de áreas aos bandos: só quem está num bando captura, e a captura e a vitória contam para o bando.</li>
-<li>Avisa o jogador sem bando que ele precisa entrar em um para capturar.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Novas ligações conforme os sistemas forem surgindo (por exemplo, posse de ilha).</li>
-</ul>
-</section>
-
-<section>
-<h2>ShandoraDungeons (nosso, em desenvolvimento)</h2>
-<p class="d">Plugin feito por nós para dungeons instanciadas: cada grupo joga numa cópia própria da dungeon e nunca encontra outro grupo.</p>
-<p class="k">Já decidido</p>
-<ul>
-<li>Grupos de 4 a 10 jogadores, de qualquer bando, cada um confirmando a entrada. Cada jogador acima de 4 soma 1 nível aos monstros (com 10 jogadores, +6).</li>
-<li>Os monstros e o chefe soltam itens no chão. Quando o chefe cai, uma contagem na tela leva todos de volta ao lugar de onde vieram.</li>
-<li>O tempo de espera para entrar de novo começa quando o jogador entra, concluindo ou não, e depende do nível da dungeon. Isso impede entrar e sair para repetir a dungeon.</li>
-<li>Cada dungeon tem um tempo máximo: 60 minutos até o nível 30 e 120 minutos do 31 ao 60. Acabado o tempo, todos voltam e a cópia é apagada.</li>
-<li>Até 3 cópias ao mesmo tempo de cada dungeon. Quem sai do jogo lá dentro tem 5 minutos para voltar.</li>
-<li>Quem cai não morre: espera 10 segundos e pode renascer no início da dungeon; só o Médico levanta o jogador no mesmo lugar.</li>
-<li>Dá para sair antes de concluir pela entrada da dungeon, mas o tempo de espera continua contando.</li>
-</ul>
-<p class="k">Já feito</p>
-<ul>
-<li>Comandos do construtor: criar o mundo vazio da dungeon, entrar nele, marcar com uma varinha própria a entrada, os pontos dos monstros, o chefe e a saída (escolhendo o monstro num menu), e definir o nível da dungeon.</li>
-<li>Cópia da dungeon para cada grupo, apagada no fim; vários grupos ao mesmo tempo.</li>
-<li>Entrada por uma região fixa (ficar parado 5 segundos) ou falando com um NPC; pergunta de confirmação e sala de espera onde cada um clica em "Pronto".</li>
-<li>Monstros e chefe criados ao abrir a dungeon (sem renascer), com nível pelo tamanho do grupo.</li>
-<li>Chefe morto conclui a dungeon com contagem na tela; tempo máximo com aviso; tempo de espera por jogador; saída pela entrada.</li>
-<li>Queda no lugar da morte, com o Médico levantando e menu para renascer.</li>
-<li>Painel "Estatísticas" igual ao do mundo normal dentro das dungeons.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>A equipe testar a dungeon de teste e testar no Bedrock (os menus ainda não foram vistos por um jogador de Bedrock).</li>
-<li>Decidir se a arena deve impedir quebrar e colocar blocos, o que fazer com o totem da imortalidade e se a região de saída marcada terá uma função.</li>
-<li>Montar as dungeons de verdade e definir os tempos de espera de cada nível.</li>
-</ul>
-</section>
-
-<section>
-<h2>AxoKoth</h2>
-<p class="d">Cria eventos de conquista: uma área que os jogadores precisam dominar por um tempo para vencer. Para o jogador aparece como "Conquista".</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Conquista por bando, com placar, holograma, barra de tempo e seta apontando para a área.</li>
-<li>Anúncios de início, fim e vencedor, tudo em português.</li>
-<li>Sem teleporte até a área para os jogadores.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Criar as áreas de conquista das ilhas e os horários agendados.</li>
-<li>Definir os prêmios (hoje vão só para quem fechou a captura).</li>
-<li>Ligar a vitória à posse da ilha.</li>
-<li>Traduzir os menus de administração.</li>
-</ul>
-</section>
-
-<section>
-<h2>Donut Teams</h2>
-<p class="d">Cuida dos bandos: criação, convites, cargos, cofre, baú, aliados e inimigos.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Bandos com capitão, oficiais e tripulantes.</li>
-<li>Cofre e baú do bando, chat do bando e dos aliados, ranking.</li>
-<li>Tudo em português.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Decidir o que fazer com as bases do bando com teleporte.</li>
-<li>Ligar o bando à posse das ilhas e aos impostos.</li>
-</ul>
-</section>
-
-<section>
-<h2>OpenEco</h2>
-<p class="d">Guarda o dinheiro dos jogadores e cuida de pagamentos entre eles.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Saldo, pagamentos, histórico e ranking dos mais ricos, em português.</li>
-<li>É o dinheiro usado pelas lojas e pelo cofre dos bandos.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Definir de onde o dinheiro entra e para onde sai.</li>
-</ul>
-</section>
-
-<section>
-<h2>EconomyShopGUI</h2>
-<p class="d">Lojas em menu, para comprar e vender itens com os NPCs.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Instalado em português, com as lojas prontas desligadas.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Montar as lojas e os preços.</li>
-</ul>
-</section>
-
-<section>
-<h2>QuickShop-Hikari</h2>
-<p class="d">Lojas dos próprios jogadores: um baú com placa que compra ou vende itens.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Instalado em português e ligado ao dinheiro do servidor.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Definir a taxa das lojas e para onde ela vai.</li>
-</ul>
-</section>
-
-<section>
-<h2>DeluxeMenus</h2>
-<p class="d">Permite criar menus próprios em forma de baú.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Instalado.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Criar os menus do servidor.</li>
-</ul>
-</section>
-
-<section>
-<h2>Citizens e BetonQuest</h2>
-<p class="d">Citizens cria os NPCs; BetonQuest cuida dos diálogos, do diário e dos objetivos das missões.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>NPCs com skin própria e diálogo em menu, que funciona no Java e no Bedrock.</li>
-<li>Missão de exemplo funcionando, com recompensa em XP e tela de missões.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Transformar os cadastros do painel da equipe em missões no jogo.</li>
-<li>O catálogo de missões.</li>
-</ul>
-</section>
-
-<section>
-<h2>OnePieceMapGen (nosso)</h2>
-<p class="d">Plugin feito por nós: gera o arquipélago de ilhas do mundo.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Gera o arquipélago de 151 ilhas.</li>
-<li>Remove mobs do mundo quando necessário.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Só manutenção: o layout está aprovado e não muda.</li>
-</ul>
-</section>
-
-<section>
-<h2>MythicMobs</h2>
-<p class="d">Cria mobs personalizados (vida, ataques, drops) e os pontos onde eles nascem.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Mobs personalizados com vida, ataques e drops.</li>
-<li>Pontos de nascimento (spawners) colocados à mão.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Spawners espalhados pelo mapa todo.</li>
-<li>Respawn mais rápido com mais jogadores perto do ponto e com mais visitantes diferentes na ilha.</li>
-<li>Mais mobs (Yonkous, chefes, mobs de ilha).</li>
-</ul>
-</section>
-
-<section>
-<h2>LevelledMobs</h2>
-<p class="d">Dá nível, vida e dano aos mobs.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Nível, vida e dano dos mobs.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Decidir se os mobs do MythicMobs entram na regra.</li>
-</ul>
-</section>
-
-<section>
-<h2>LibsDisguises</h2>
-<p class="d">Disfarça um mob com a aparência e a skin de um jogador.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Mobs com aparência e skin de jogador.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Limite: corpos diferentes do de jogador não são possíveis sem resource pack.</li>
-</ul>
-</section>
-
-<section>
-<h2>ScoreboardPL</h2>
-<p class="d">Mostra o painel de estatísticas na tela do jogador.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Painel "Estatísticas" com nível, XP, profissão e Berries.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Mostrar a profissão e o bando quando existirem.</li>
-</ul>
-</section>
-
-<section>
-<h2>AuthMe e PacketEvents</h2>
-<p class="d">AuthMe pede a senha de cada jogador ao entrar; o PacketEvents ajuda a proteger o inventário até o login.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Senha a cada entrada, inventário protegido até o login.</li>
-<li>Bloqueio por país preparado, mas desligado.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Decidir se o bloqueio por país será ligado.</li>
-</ul>
-</section>
-
-<section>
-<h2>Geyser e Floodgate</h2>
-<p class="d">Deixam jogadores de Bedrock entrar no servidor de Java, sem precisar de conta Java.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Jogadores de Bedrock entram sem conta Java.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Testar tudo com cliente Bedrock.</li>
-</ul>
-</section>
-
-<section>
-<h2>LuckPerms</h2>
-<p class="d">Gerencia cargos e permissões de cada jogador.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Cargos de Jogador, Moderação e Administração.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Permissões por profissão, raça e bando.</li>
-</ul>
-</section>
-
-<section>
-<h2>WorldGuard e WorldEdit</h2>
-<p class="d">WorldGuard protege e define regras por área; WorldEdit edita o mundo em grande escala.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Proteção de áreas e edição do mundo pela equipe.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Ligar e desligar o PvP por ilha conforme o estado dela (selvagem, colonizada, vulnerável) e liberar o PvP nos mares.</li>
-<li>Áreas de bando e de ilhas conquistadas.</li>
-</ul>
-</section>
-
-<section>
-<h2>EssentialsX (com Spawn e Chat)</h2>
-<p class="d">Conjunto de comandos básicos do servidor, chat e ponto inicial.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Comandos básicos, chat e ponto inicial.</li>
-<li>Mensagens em português.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Definir o comando de volta ao início para jogadores.</li>
-</ul>
-</section>
-
-<section>
-<h2>Vault e PlaceholderAPI</h2>
-<p class="d">Vault liga economia e cargos entre os plugins; PlaceholderAPI deixa mostrar dados de um plugin em outro (como no painel).</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Ligam economia, cargos e painel entre os plugins.</li>
-</ul>
-</section>
-
-<section>
-<h2>CoreProtect</h2>
-<p class="d">Registra quem mexeu em quê e permite desfazer.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Registro de quem mexeu em quê, com possibilidade de desfazer.</li>
-</ul>
-</section>
-
-<section>
-<h2>Chunky</h2>
-<p class="d">Gera o mundo com antecedência, para o jogo não travar ao explorar.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Pré-geração dos chunks das ilhas, já feita.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Pré-geração final antes do lançamento.</li>
-</ul>
-</section>
-
-<section>
-<h2>spark</h2>
-<p class="d">Mede o desempenho do servidor.</p>
-<p class="k">Já configurado</p>
-<ul>
-<li>Medição de desempenho do servidor.</li>
-</ul>
-<p class="k">Falta</p>
-<ul>
-<li>Medir com muitos jogadores antes do lançamento.</li>
-</ul>
-</section>
-
-<section>
-<h2>Ainda não existem</h2>
-<p class="d">Funcionalidades planejadas que ainda não têm plugin.</p>
-<p class="k">Falta</p>
-<ul>
-<li>Profissões (provável plugin nosso).</li>
-<li>Corpo caído e Médico.</li>
-<li>Posse de ilha, com os estados selvagem, colonizada e vulnerável.</li>
-<li>Sistema de PK.</li>
-<li>Minérios que reaparecem em pontos especiais (o plugin escolhido não existe para esta versão do Minecraft).</li>
-<li>Eventos dos Yonkous.</li>
+<li><b>Entrada e contas:</b> Geyser e Floodgate (Bedrock), ViaVersion (outras versões), AuthMe e PacketEvents (senha e inventário protegido), SkinsRestorer (skins).</li>
+<li><b>Mobs e visual:</b> MythicMobs, LevelledMobs, BetterModel e Twilight (modelos 3D no Java e no Bedrock), LibsDisguises, HeadDB.</li>
+<li><b>Missões:</b> Citizens (NPCs) e BetonQuest (diálogos e objetivos).</li>
+<li><b>Bandos e eventos:</b> Donut Teams e AxoKoth.</li>
+<li><b>Economia:</b> OpenEco, Vault, QuickShop (lojas de baú dos jogadores), EconomyShopGUI, Lootr (baús por jogador).</li>
+<li><b>Navios:</b> BlockShips e ProtocolLib.</li>
+<li><b>Comunicação:</b> chat de voz por proximidade e ponte com o Discord.</li>
+<li><b>Administração:</b> LuckPerms, WorldGuard, WorldEdit, Axiom, EssentialsX, DeluxeMenus, PlaceholderAPI, CoreProtect e Chunky.</li>
 </ul>
 </section>
 
