@@ -186,7 +186,7 @@ const ESPIAR = {
   historias: `(() => {
     const meus = S ? Object.keys(S.rascunho).flatMap(a => Object.keys(S.rascunho[a]).map(i => a + ':' + i)) : [];
     const id = sel && aba !== 'tags' ? aba + ':' + sel : '';
-    return {tela: {npcs: 'NPCs', missoes: 'Missões', equipamentos: 'Itens', tags: 'Tags'}[aba] || aba, sel: id, meus, pendentes: meus.length,
+    return {tela: {npcs: 'NPCs', missoes: 'Missões', equipamentos: 'Itens', lojas: 'Lojas', tags: 'Tags'}[aba] || aba, sel: id, meus, pendentes: meus.length,
       mexendo: id ? String(aba === 'npcs' ? nomeNpc(sel) : aba === 'missoes' ? nomeMissao(sel) : sel) : '', marcas: [], quer: [id, ...meus].filter(Boolean).slice(0, 200)};
   })()`,
 };
