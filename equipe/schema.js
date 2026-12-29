@@ -80,6 +80,7 @@ const TIPOS = {
       { k: 'nome', g: 'Identificação', l: 'Nome', t: 'text', req: true, max: 60, cores: true, hint: 'Como aparece em cima da cabeça. Use a barra para colorir.' },
       { k: 'tipo', g: 'Identificação', l: 'Tipo', t: 'sel', opts: ['Cidadão', 'Comerciante', 'Dá missões', 'Treinador de profissão', 'Mob hostil', 'Chefe'] },
       { k: 'status', g: 'Identificação', l: 'Situação', t: 'sel', opts: STATUS },
+      { k: 'pasta', g: 'Identificação', l: 'Pasta', t: 'text', max: 40, sug: 'dl-pastas', hint: 'Só organiza a lista do painel. Em branco = sem pasta.' },
       { k: 'nivel', g: 'Identificação', l: 'Nível (ou o mínimo)', t: 'num', int: true, min: 1, max: 60, curto: true, hint: 'De 1 a 60. Vida, dano e XP dos mobs saem do nível.' },
       { k: 'nivelMax', g: 'Identificação', l: 'Nível máximo', t: 'num', int: true, min: 1, max: 60, curto: true, hint: 'Só se o nível for sorteado numa faixa.' },
       { k: 'ilha', g: 'Localização', l: 'Ilha', t: 'ilha' },

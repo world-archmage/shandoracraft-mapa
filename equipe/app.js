@@ -1,7 +1,7 @@
 'use strict';
 const { TIPOS, STATUS, limpar } = Schema;
 const ORDEM = ['npcs', 'missoes', 'itens', 'ilhas'];
-const VERSAO = '20261227a'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
+const VERSAO = '20261228a'; // mesma do ?v= do index.html: aparece no painel para saber qual versão o navegador carregou
 const $ = (s) => document.querySelector(s);
 
 /* ---------- utilidades ---------- */
@@ -448,10 +448,10 @@ window.addEventListener('hashchange', () => {
   sujo = false; hashAtual = location.hash; rota();
 });
 window.addEventListener('beforeunload', (ev) => { if (sujo) ev.preventDefault(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !sujo && !Store.teste && db.npcs && sync.quando && Date.now() - sync.quando > 60000) recarregar(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !sujo && !pendentes.size && !Store.teste && db.npcs && sync.quando && Date.now() - sync.quando > 60000) recarregar(); });
 
 function rota() {
-  fechaVisor(); datalistAlvos();
+  fechaVisor(); datalistAlvos(); datalistPastas();
   const p = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   const c = $('#conteudo'); c.replaceChildren(); window.scrollTo(0, 0);
   if (!p[0] || !(TIPOS[p[0]] || ['atividade', 'busca'].includes(p[0]))) return inicio(c);
@@ -473,6 +473,10 @@ function datalistsMob() {
   faz('dl-entidades', ENTIDADES); faz('dl-causas', CAUSAS_DANO); faz('dl-evitar', EVITAR);
   faz('dl-ia-objetivos', C.objetivos || []); faz('dl-ia-alvos', C.alvos || []);
   faz('dl-opcoes', [...(C.opcoesBool || []), ...(C.opcoesNum || []), ...(C.opcoesOutras || [])].sort());
+}
+function datalistPastas() {
+  const dl = $('#dl-pastas') || document.body.appendChild(h('datalist', { id: 'dl-pastas' }));
+  dl.replaceChildren(...nomesPastas().map((v) => h('option', { value: v })));
 }
 function datalistAlvos() {
   const dl = $('#dl-alvos') || document.body.appendChild(h('datalist', { id: 'dl-alvos' }));
@@ -540,6 +544,38 @@ function busca(c, q) {
   c.append(h('div', { class: 'tabela', style: 'margin-top:18px' }, h('table', {}, h('tbody', {}, achados.map(({ t, e }) => h('tr', { class: 'clica', onclick: (ev) => { if (!ev.target.closest('a')) ir(`#/${t}/${e.id}`); } }, h('td', {}, nomeCor(t, e)), h('td', { class: 'muted' }, TIPOS[t].singular), h('td', {}, status(e.status))))))));
 }
 
+/* ---------- pastas de NPCs: cada cadastro guarda o nome da sua em "pasta" ---------- */
+// shortcut: pasta vazia fica só neste navegador; se a equipe precisar vê-la antes do 1º NPC, criar um tipo "pastas" no Codigo.gs
+const vaziasLocais = () => { try { return JSON.parse(localStorage.getItem('sc-pastas')) || []; } catch { return []; } };
+const salvarVazias = (l) => localStorage.setItem('sc-pastas', JSON.stringify([...new Set(l)]));
+const nomesPastas = () => [...new Set([...vaziasLocais(), ...db.npcs.map((e) => e.pasta).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+const nomePasta = (atual) => { const n = (prompt(atual ? 'Novo nome da pasta:' : 'Nome da nova pasta:', atual || '') || '').trim().slice(0, 40); return n && (nomesPastas().find((x) => slug(x) === slug(n) && x !== atual) || n); };
+
+const pendentes = new Set(); // ids com mudança de pasta ainda não gravada na planilha
+let fila = null;
+function mover(ids, pasta) {
+  for (const id of ids) { const e = porId('npcs', id); if (e && (e.pasta || '') !== pasta) { e.pasta = pasta; pendentes.add(id); } }
+  guardaCache();
+  if (pendentes.size && !fila) fila = gravarPastas().finally(() => { fila = null; });
+}
+async function gravarPastas() { // um por vez: a planilha grava um cadastro por chamada
+  let erro = null;
+  while (pendentes.size && !erro) {
+    const id = pendentes.values().next().value, e = porId('npcs', id), pasta = e && e.pasta;
+    aviso(`Salvando pastas… faltam ${pendentes.size}`);
+    try {
+      if (e) { const salvo = await Store.editar('npcs', e); const depois = e.pasta; Object.assign(e, salvo, { pasta: depois }); registrar('editou', 'npcs', salvo); }
+      if (!e || e.pasta === pasta) pendentes.delete(id);
+    } catch (er) { erro = er; }
+  }
+  if (!erro) { guardaCache(); return aviso('Pastas salvas.', 'ok'); }
+  pendentes.clear();
+  if (erro.codigo === 'senha') return entrar(erro.message);
+  await recarregar();
+  aviso('Não salvei todas as mudanças de pasta: ' + erro.message, 'erro');
+}
+window.addEventListener('beforeunload', (ev) => { if (pendentes.size) ev.preventDefault(); });
+
 /* ---------- lista ---------- */
 const COLUNAS = {
   ilhas: [['Ilha', (e) => nomeCor('ilhas', e), (e) => semCor(e.nome)], ['ID', (e) => (e.ilha ? rotIlha(e.ilha) : ''), (e) => e.ilha || 0], ['Estado', (e) => e.tipo, (e) => e.tipo || ''], ['Biomas', (e) => { const mi = ilhas.find((x) => x.n === e.ilha); return mi ? (mi.biomas || []).slice(0, 3).map(([b]) => (mapaInfo.biomas || {})[b] || b).join(', ') : ''; }, (e) => e.ilha || 0], ['Nível', (e) => (e.nivelMin ? (e.nivelMax && e.nivelMax !== e.nivelMin ? `${e.nivelMin}–${e.nivelMax}` : e.nivelMin) : ''), (e) => e.nivelMin || 0, 'n'], ['Situação', (e) => status(e.status), (e) => STATUS.indexOf(e.status)]],
@@ -550,19 +586,72 @@ const COLUNAS = {
 const filtros = {};
 
 function lista(c, tipo) {
-  const f = filtros[tipo] = filtros[tipo] || { q: '', tipo: '', status: '', ilha: '', so: false, col: 0, inv: false };
+  const f = filtros[tipo] = filtros[tipo] || { q: '', tipo: '', status: '', ilha: '', so: false, col: 0, inv: false, pasta: null };
+  const comPastas = tipo === 'npcs', sel = new Set(), barra = h('div', { class: 'pastas' }), acoes = h('div', { class: 'ferr acoes' });
+  if (f.pasta && !nomesPastas().includes(f.pasta)) f.pasta = null;
+  let ultimo = null;
   const T = TIPOS[tipo], cols = COLUNAS[tipo];
   c.append(h('div', { class: 'titulo-linha' }, h('span', { class: 'slot g' }, ico(ICO_NAV[tipo], 32)), h('h1', {}, T.rotulo)), h('p', { class: 'lead' }, `${db[tipo].length} cadastros. Clique numa linha para abrir.`));
   const corpo = h('tbody'), cont = h('span', { class: 'muted' }), cab = h('tr');
   let atual = [];
   const desenha = () => {
     const k = f.q.trim() ? slug(f.q) : '';
-    atual = db[tipo].filter((e) => (!k || slug([e.nome, e.descricao, e.resumo, e.lore, e.notas, e.nomeInterno, e.material].join(' ')).includes(k)) && (!f.tipo || e.tipo === f.tipo) && (!f.status || e.status === f.status) && (!f.ilha || String(e.ilha) === f.ilha) && (!f.so || avisos(tipo, e).some((a) => !a.fraco && a.n !== 'info')));
+    atual = db[tipo].filter((e) => (!k || slug([e.nome, e.descricao, e.resumo, e.lore, e.notas, e.nomeInterno, e.material].join(' ')).includes(k)) && (!f.tipo || e.tipo === f.tipo) && (!f.status || e.status === f.status) && (!f.ilha || String(e.ilha) === f.ilha) && (!f.so || avisos(tipo, e).some((a) => !a.fraco && a.n !== 'info')) && (!comPastas || f.pasta === null || (e.pasta || '') === f.pasta));
     const chave = cols[f.col][2] || ((e) => String(cols[f.col][1](e) || ''));
     atual.sort((a, b) => { const x = chave(a), y = chave(b); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR')) * (f.inv ? -1 : 1); });
-    corpo.replaceChildren(...atual.map((e) => h('tr', { class: 'clica', onclick: (ev) => { if (!ev.target.closest('a')) ir(`#/${tipo}/${e.id}`); } }, cols.map(([, fn, , cls]) => h('td', { class: cls || '' }, fn(e))))));
+    for (const id of sel) if (!atual.some((e) => e.id === id)) sel.delete(id);
+    corpo.replaceChildren(...atual.map((e, i) => h('tr', { class: 'clica' + (sel.has(e.id) ? ' marcada' : ''), draggable: comPastas ? 'true' : null,
+      onclick: (ev) => { if (!ev.target.closest('a, .marca-l')) ir(`#/${tipo}/${e.id}`); },
+      ondragstart: (ev) => { ev.dataTransfer.setData('text/plain', JSON.stringify(sel.has(e.id) ? [...sel] : [e.id])); ev.dataTransfer.effectAllowed = 'move'; } },
+      comPastas ? h('td', { class: 'marca-l' }, h('input', { type: 'checkbox', checked: sel.has(e.id), 'aria-label': 'Selecionar ' + semCor(e.nome), onclick: (ev) => marcar(i, ev) })) : '',
+      cols.map(([, fn, , cls], k) => h('td', { class: cls || '' }, fn(e), k === 0 && comPastas && f.pasta === null && e.pasta ? h('span', { class: 'na-pasta' }, e.pasta) : '')))));
     cont.textContent = atual.length === db[tipo].length ? '' : `${atual.length} de ${db[tipo].length}`;
-    cab.replaceChildren(...cols.map(([r, , , cls], i) => h('th', { class: 'ord ' + (cls || ''), 'aria-sort': f.col === i ? (f.inv ? 'descending' : 'ascending') : null, onclick: () => { f.inv = f.col === i ? !f.inv : false; f.col = i; desenha(); } }, r + (f.col === i ? (f.inv ? ' ↓' : ' ↑') : ''))));
+    cab.replaceChildren(...(comPastas ? [h('th', { class: 'marca-l' }, h('input', { type: 'checkbox', 'aria-label': 'Selecionar todos', checked: atual.length > 0 && sel.size === atual.length, onclick: (ev) => { sel.clear(); if (ev.target.checked) atual.forEach((e) => sel.add(e.id)); desenha(); } }))] : []), ...cols.map(([r, , , cls], i) => h('th', { class: 'ord ' + (cls || ''), 'aria-sort': f.col === i ? (f.inv ? 'descending' : 'ascending') : null, onclick: () => { f.inv = f.col === i ? !f.inv : false; f.col = i; desenha(); } }, r + (f.col === i ? (f.inv ? ' ↓' : ' ↑') : ''))));
+    if (comPastas) desenhaPastas();
+  };
+  const marcar = (i, ev) => { // shift marca o intervalo
+    const de = ev.shiftKey && ultimo !== null ? Math.min(ultimo, i) : i, ate = ev.shiftKey && ultimo !== null ? Math.max(ultimo, i) : i, liga = ev.target.checked;
+    for (const e of atual.slice(de, ate + 1)) liga ? sel.add(e.id) : sel.delete(e.id);
+    ultimo = i; desenha();
+  };
+  const levar = (ids, pasta) => { mover(ids, pasta); sel.clear(); desenha(); };
+  const abrir = (p) => { f.pasta = p; sel.clear(); ultimo = null; desenha(); };
+  const criar = () => {
+    const n = nomePasta(); if (!n) return;
+    salvarVazias([...vaziasLocais(), n]);
+    if (sel.size) levar([...sel], n); else abrir(n);
+  };
+  const renomear = (de) => {
+    const para = nomePasta(de); if (!para || para === de) return;
+    if (nomesPastas().includes(para) && !confirm(`Já existe a pasta "${para}". Juntar as duas?`)) return;
+    salvarVazias(vaziasLocais().map((x) => (x === de ? para : x)));
+    mover(db.npcs.filter((e) => e.pasta === de).map((e) => e.id), para); abrir(para);
+  };
+  const excluir = (nome) => {
+    const ids = db.npcs.filter((e) => e.pasta === nome).map((e) => e.id);
+    if (ids.length && !confirm(`Excluir a pasta "${nome}"? Os ${ids.length} cadastros dela não são apagados, só ficam sem pasta.`)) return;
+    salvarVazias(vaziasLocais().filter((x) => x !== nome));
+    mover(ids, ''); abrir(null);
+  };
+  const desenhaPastas = () => {
+    const nomes = nomesPastas(), qtd = (p) => db.npcs.filter((e) => (e.pasta || '') === p).length;
+    const botao = (p, rotulo, n) => h('button', { type: 'button', class: 'pasta', 'aria-pressed': f.pasta === p ? 'true' : 'false', title: p ? 'Duplo clique para renomear' : null,
+      onclick: (ev) => { if (ev.detail < 2) abrir(p); }, ondblclick: p ? () => renomear(p) : null,
+      ondragover: p === null ? null : (ev) => { ev.preventDefault(); ev.currentTarget.classList.add('alvo'); },
+      ondragleave: (ev) => ev.currentTarget.classList.remove('alvo'),
+      ondrop: p === null ? null : (ev) => { ev.preventDefault(); try { levar(JSON.parse(ev.dataTransfer.getData('text/plain')), p); } catch { /* arrastaram outra coisa */ } } },
+    p ? ico('chest', 16) : '', rotulo, h('span', { class: 'n' }, n));
+    barra.replaceChildren(botao(null, 'Todos', db.npcs.length), botao('', 'Sem pasta', qtd('')), ...nomes.map((p) => botao(p, p, qtd(p))),
+      h('button', { type: 'button', class: 'pasta nova', onclick: criar }, '+ Nova pasta'));
+    acoes.replaceChildren(...(sel.size ? [
+      h('strong', {}, `${sel.size} selecionado${sel.size > 1 ? 's' : ''}`),
+      h('select', { 'aria-label': 'Mover para', onchange: (ev) => { const v = ev.target.value; if (v === '+') { ev.target.value = '-'; return criar(); } levar([...sel], v); } },
+        h('option', { value: '-', disabled: true, selected: true }, 'Mover para…'), h('option', { value: '' }, 'Sem pasta'), nomes.map((p) => h('option', { value: p }, p)), h('option', { value: '+' }, '+ Nova pasta…')),
+      h('button', { type: 'button', class: 'btn leve', onclick: () => { sel.clear(); desenha(); } }, 'Limpar seleção'),
+    ] : f.pasta ? [
+      h('button', { type: 'button', class: 'btn leve', onclick: () => renomear(f.pasta) }, 'Renomear pasta'),
+      h('button', { type: 'button', class: 'btn leve', onclick: () => excluir(f.pasta) }, 'Excluir pasta'),
+    ] : [h('span', { class: 'muted' }, 'Arraste um cadastro até uma pasta, ou marque vários e use "Mover para".')]));
   };
   const opcoes = (rot, k, opts, rotulos) => h('select', { 'aria-label': rot, onchange: (ev) => { f[k] = ev.target.value; desenha(); } }, h('option', { value: '' }, rot), opts.map((o, i) => h('option', { value: o, selected: String(f[k]) === String(o) }, rotulos ? rotulos[i] : o)));
   const ilhasUsadas = [...new Set(db[tipo].map((e) => e.ilha).filter(Boolean))].sort((a, b) => a - b);
@@ -573,7 +662,8 @@ function lista(c, tipo) {
     h('label', {}, h('input', { type: 'checkbox', checked: f.so, onchange: (ev) => { f.so = ev.target.checked; desenha(); } }), 'só com avisos'),
     cont, h('span', { class: 'esp' }),
     h('button', { class: 'btn', onclick: () => baixar(`${tipo}.csv`, '﻿' + [cols.map(([r]) => r), ...atual.map((e) => cols.map(([, fn, ch]) => (ch ? ch(e) : (fn(e) && typeof fn(e) === 'object' ? fn(e).textContent : fn(e)))))].map((r) => r.map(csvCel).join(',')).join('\n'), 'text/csv') }, 'Baixar CSV'),
-    h('a', { class: 'btn prim', href: `#/${tipo}/novo` }, '+ ' + T.novo)));
+    h('a', { class: 'btn prim', href: `#/${tipo}/novo`, onclick: () => { if (comPastas && f.pasta) rascunho = { tipo, e: { pasta: f.pasta } }; } }, '+ ' + T.novo)));
+  if (comPastas) c.append(barra, acoes);
   desenha();
   c.append(db[tipo].length ? h('div', { class: 'tabela' }, h('table', {}, h('thead', {}, cab), corpo)) : h('p', { class: 'vazio' }, `Nenhum cadastro ainda. Use "${T.novo}" para começar.`));
   if (tipo === 'ilhas' && ilhas.length) {
@@ -687,6 +777,7 @@ function editor(c, tipo, existente) {
     lado.scrollTop = rolagem;
   };
   const salvar = async () => {
+    await fila; // mudança de pasta em andamento mexe na revisão do cadastro
     if (btnSalvar.disabled) return;
     if (tipo === 'ilhas' && !(e.nome || '').trim() && e.ilha) { const mi = ilhas.find((x) => x.n === e.ilha); e.nome = 'Ilha ' + (mi ? mi.id : e.ilha); }
     const { data, erros } = limpar(tipo, e);

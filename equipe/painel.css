@@ -229,3 +229,17 @@ a.nome:hover .mcn{filter:brightness(1.15)}
 .bio-leg i{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(255,255,255,.25)}
 .bio-leg b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
 .chips-ilha{display:flex;flex-wrap:wrap;gap:6px}
+
+/* pastas de NPCs */
+.pastas{display:flex;flex-wrap:wrap;gap:6px}
+.pasta{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--ink);cursor:pointer;font:inherit}
+.pasta:hover{border-color:var(--line2)}
+.pasta[aria-pressed="true"]{border-color:var(--gold)}
+.pasta.alvo{border-color:var(--gold);background:#2a2a1c}
+.pasta.alvo *{pointer-events:none}
+.pasta.nova{background:none;border-style:dashed;color:var(--foam)}
+.pasta .n{font:12px var(--mono);color:var(--muted)}
+.ferr.acoes{margin:10px 0;min-height:32px}
+.marca-l{width:28px}.marca-l input{accent-color:var(--gold);cursor:pointer}
+tr.marcada td{background:rgba(242,193,78,.09)}
+.na-pasta{margin-left:8px;font-size:12px;color:var(--muted)}
