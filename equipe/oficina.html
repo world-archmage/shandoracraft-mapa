@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Guia da Oficina (/soficina)</title>
+<link rel="stylesheet" href="../shandora.css">
+<style>
+body{margin:0;background:#14181d;color:#e6e2d8;font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+.pag{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;max-width:1180px;margin:0 auto;padding:20px}
+nav.ind{position:sticky;top:12px;align-self:start;max-height:95vh;overflow:auto}
+nav.ind a{display:block;color:#9fb4c7;text-decoration:none;padding:3px 0}
+nav.ind a:hover{color:#fff}
+h1{margin:0 0 4px;font-size:30px;color:#f4ecd8}
+h2{margin:44px 0 10px;padding-top:14px;border-top:1px solid #333b45;color:#f4ecd8}
+h3{margin:24px 0 8px;color:#d9c48f}
+code{background:#232a32;border-radius:4px;padding:1px 5px;font-size:13px}
+.tela{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;margin:14px 0;align-items:start}
+.mc{background:#0b0b0d;border:2px solid #55555c;border-radius:6px;padding:12px;text-align:center;font:13px/1.4 "IBM Plex Mono",monospace;color:#fff}
+.mc h4{margin:0 0 8px;font-size:14px}
+.mc p{margin:0 0 8px;color:#cfcfcf;font-size:12px;white-space:pre-line}
+.mc .b,.mc .f{display:block;border:1px solid #777;border-radius:3px;background:#3a3a40;margin:4px 0;padding:4px 6px}
+.mc .f{background:#000;border-color:#999;text-align:left;color:#aaa}
+.a{color:#5ff}.g{color:#6f6}.r{color:#f66}.y{color:#ff5}.w{color:#fff}.c{color:#aaa}
+.mc .s{margin-top:10px}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}
+td,th{border:1px solid #333b45;padding:5px 8px;text-align:left;vertical-align:top}
+th{background:#1f262e;color:#d9c48f}
+.av{border-left:4px solid #d9a441;background:#2a2418;padding:8px 12px;margin:12px 0}
+.tab{overflow-x:auto}
+@media(max-width:860px){.pag,.tela{grid-template-columns:minmax(0,1fr)}nav.ind{position:static}}
+</style>
+</head>
+<body>
+<div class="pag">
+<nav class="ind" id="ind"><a href="index.html">&larr; Painel</a></nav>
+<main id="m">
+<h1>Guia da Oficina</h1>
+<p>Tudo o que o <code>/soficina</code> abre, tela por tela. Conferido com o código em 29/12/2026. Os quadros pretos imitam as janelas do jogo.</p>
+
+<h2 id="inicio">Antes de começar</h2>
+<ul>
+<li>Abra com <code>/soficina</code> (ou <code>/shandoraoficina</code>). Precisa de op ou da permissão de admin dos mobs.</li>
+<li><b>Só funciona no Java.</b> As janelas são o Dialog do Java; o Bedrock não é atendido pela Oficina.</li>
+<li>Cada botão só aparece se o plugin dele estiver ligado e você tiver a permissão. Faltou um botão? É isso.</li>
+<li>Nos editores de mob, item, missão e NPC, <b>nada muda no jogo até tocar em Salvar</b>. O rascunho fica só na memória.</li>
+<li>Fechou a janela no meio (Esc) e abriu o editor de novo: começa do que está salvo, o rascunho se perde.</li>
+</ul>
+<div class="av"><b>Se algo foi mandado de fora (painel ou Omni)</b>, peça o recarregar antes de editar pela Oficina (<code>/smobs recarregar</code> ou <code>/shandoramissoes recarregar</code>). Senão o editor pode regravar por cima o que ele ainda tinha na memória.</div>
+<div class="av"><b>Vale depois do próximo reinício do servidor:</b> no menu NPCs, o botão "Novo NPC" passa a criar o NPC fora do mapa e entram os botões "Ir até o NPC" e "Guardar NPC". Até lá aparece "Novo NPC (onde você está)", sem os dois.</div>
+
+<h2 id="menu">Menu principal</h2>
+<div data-t="menu"></div>
+
+<h2 id="comum">Como as telas funcionam</h2>
+<div data-t="comum"></div>
+
+<h2 id="mobs">Mobs</h2>
+<p style="border:3px solid #f44;background:#2a1414;color:#ff5c5c;font-weight:700;font-size:20px;text-align:center;padding:14px">NÃO MEXER EM MOBS, SEMPRE O CONFIGURE NO SPAWNER!!</p>
+<div data-t="mobs"></div>
+<h2 id="respawns">Respawns (spawners)</h2>
+<div data-t="respawns"></div>
+<h2 id="itens">Itens</h2>
+<div data-t="itens"></div>
+<h2 id="missoes">Missões</h2>
+<div data-t="missoes"></div>
+<h2 id="npcs">NPCs e conversas</h2>
+<div data-t="npcs"></div>
+<h2 id="tags">Tags</h2>
+<div data-t="tags"></div>
+<h2 id="dungeons">Dungeons e portais</h2>
+<div data-t="dungeons"></div>
+<h2 id="skin">Importar skin</h2>
+<div data-t="skin"></div>
+<h2 id="rpg">Bancadas, receitas e poses</h2>
+<div data-t="rpg"></div>
+
+<h2 id="passos">Passo a passo</h2>
+<h3>Colocar um mob num lugar</h3>
+<ol>
+<li>Use um mob que <b>já existe</b>. Não crie nem edite o mob.</li>
+<li>Oficina &gt; Respawns &gt; Receber varinha. Clique direito no bloco do chão.</li>
+<li>Criar respawn &gt; ID &gt; escolha o mob.</li>
+<li>Ajuste <b>no spawner</b> o que mudar neste lugar: nome, nível, elite, drops, tags, quantidade e tempo. Salvar.</li>
+</ol>
+<h3>Missão com NPC</h3>
+<ol>
+<li>NPCs &gt; Novo NPC: aparência e Salvar. Anote o número. Coloque no lugar com "Trazer NPC até mim".</li>
+<li>Se pede um item, crie o item antes (Itens). Se pede matar, use um mob que já existe.</li>
+<li>Missões &gt; Nova missão: nome e regras, quem dá, textos, objetivos, recompensas. "Ver como vai ficar" e Salvar.</li>
+<li>Teste. Para repetir: <code>/shandoramissoes resetar &lt;jogador&gt; &lt;missão&gt;</code>.</li>
+</ol>
+<h3>Dungeon do zero</h3>
+<ol>
+<li>Dungeons &gt; Criar dungeon &gt; Abrir mundo-modelo (entra em criativo) e construa.</li>
+<li>Varinha do construtor: esquerdo no canto A, direito no canto B, sempre pegando o <b>bloco do chão</b>.</li>
+<li>Marcar áreas e encontros: entrada, saída, chefe, grupos. Listar marcações para conferir. Salvar e sair.</li>
+<li>No mundo normal, selecione a área da porta com a varinha e use Criar portal.</li>
+<li>Teste: <code>/dungeon testar &lt;nome&gt;</code>.</li>
+</ol>
+
+<h2 id="erros">Problemas comuns</h2>
+<div class="tab"><table>
+<tr><th>Aconteceu</th><th>O que fazer</th></tr>
+<tr><td>A busca não acha um nome com duas palavras (missões, NPCs)</td><td>Busque <b>uma palavra só</b>: a busca troca o espaço por <code>_</code>.</td></tr>
+<tr><td>"Marque o bloco do chão com a Varinha do Spawner antes"</td><td>Receba a varinha e clique direito no chão antes de criar o respawn.</td></tr>
+<tr><td>"O spawner vem do mobs.yml"</td><td>Esse não se edita no jogo: mude no arquivo e rode <code>/smobs recarregar</code>.</td></tr>
+<tr><td>"Mudou em outra sessão"</td><td>Outra pessoa (ou um envio) salvou no meio. Reabra o editor.</td></tr>
+<tr><td>Mob ou grupo da dungeon não nasce</td><td>A marcação pegou o ar ou o teto. Marque o bloco do chão.</td></tr>
+<tr><td>Não apaga a tag</td><td>Ela ainda é usada numa conversa. Tire de lá primeiro.</td></tr>
+<tr><td>Não apaga o mob</td><td>Troque o mob nos spawners que o usam.</td></tr>
+</table></div>
+
+<h2 id="fora">Comandos que não estão nos botões</h2>
+<div class="tab"><table>
+<tr><th>Comando</th><th>Faz</th></tr>
+<tr><td><code>/smobs spawner listar</code></td><td>Lista os spawners com mob, lugar e tempo.</td></tr>
+<tr><td><code>/smobs spawner ir|mover|apagar &lt;nome&gt;</code></td><td>Teleporta, leva para o bloco marcado, apaga (pede confirmação).</td></tr>
+<tr><td><code>/smobs spawner editar</code> (sem nome)</td><td>Edita o spawner a até 5 blocos de você. Vale também para <code>avancado</code>.</td></tr>
+<tr><td><code>/smobs mob apagar &lt;nome&gt; confirmar</code></td><td>Apaga o mob.</td></tr>
+<tr><td><code>/shandoraitens ver|dar|apagar &lt;id&gt;</code></td><td>Prévia, entrega, apaga (com <code>confirmar</code>; quem já tem o item fica com ele).</td></tr>
+<tr><td><code>/dungeon testar &lt;nome&gt;</code></td><td>Testa a dungeon.</td></tr>
+<tr><td><code>/dungeon nivel &lt;nome&gt; [número]</code></td><td>Mostra ou define o nível (escolhe o tempo de espera para entrar).</td></tr>
+<tr><td><code>/dungeon desfazer</code></td><td>Desfaz marcação.</td></tr>
+<tr><td><code>/dungeon portal &lt;nome&gt; remover</code></td><td>Tira o portal.</td></tr>
+<tr><td><code>/dungeon deletar &lt;nome&gt; confirmar</code></td><td>Apaga para sempre o mundo, as marcas e o portal.</td></tr>
+</table></div>
+</main>
+</div>
+<script>
+// cor:rótulo. j(título, texto, campos, botões, saída)
+const b = (s, cls) => { const [c, ...r] = s.split(':'); return `<span class="${cls} ${c}">${r.join(':')}</span>`; };
+const j = (t, p, f, bs, s) => `<div class="mc"><h4>${t}</h4>${p ? `<p>${p}</p>` : ''}${(f||[]).map(x => `<span class="f">${x}</span>`).join('')}${(bs||[]).map(x => b(x,'b')).join('')}${s ? b(s,'b s') : ''}</div>`;
+const T = (tela, texto) => `<div class="tela">${tela}<div>${texto}</div></div>`;
+const tab = (cab, linhas) => `<div class="tab"><table><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr>${linhas.map(l => `<tr>${l.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const campos = l => tab(['Campo', 'Para que serve'], l);
+const h = s => `<h3>${s}</h3>`;
+const conteudo = {
+menu: T(j('Oficina do ShandoraCraft','',0,['a:Mobs','a:Respawns','a:Itens','a:Missões','a:NPCs','a:Tags','a:Dungeons e portais','a:Importar skin','a:Bancadas, receitas e poses'],'w:Fechar'),
+ tab(['Botão','Abre'],[['Mobs','Criar e editar os mobs'],['Respawns','Onde e como os mobs nascem'],['Itens','Itens do servidor'],['Missões','Criar, editar, apagar missões'],['NPCs','Personagens e conversas'],['Tags','Marcas que o jogo guarda sobre o jogador'],['Dungeons e portais','Construir dungeon e a porta de entrada'],['Importar skin','Trazer skin de link ou de conta'],['Bancadas, receitas e poses','Ferramentas do RPG para testes']])),
+
+comum: h('Editor por partes') + T(j('Ajustar mob PirataBandido','Mudanças pendentes: nada mudou ainda',0,['w:Básico','w:Aparência e equipamento','w:...','g:Salvar e recarregar'],'r:Descartar alterações'),
+ '<p>Mob, item, missão e NPC seguem o mesmo jeito: um menu com as partes. Abra uma, mude, <b>aplique/guarde</b>, volte e salve no fim. Erro aparece em <b class="r">vermelho</b> no menu, sem perder o que foi digitado.</p><p>"Voltar sem aplicar" descarta os campos daquela tela. Campo em branco tira a configuração.</p>')
+ + h('Lista de linhas') + T(j('Drops - PirataBandido','Clique numa linha para editar ou remover.',0,['w:1. COPPER_NUGGET | 50 | 2','g:Adicionar'],'c:Voltar'),
+ '<p>Botão com número entre parênteses, como "Drops (2)", abre uma lista. Cada linha abre um formulário com um campo por coluna, com <b>Aplicar</b>, <b>Remover esta linha</b> e <b>Voltar sem mudar</b>. Aplicar com tudo em branco remove a linha.</p>')
+ + h('Lista com busca') + T(j('Tipo de mob','120 opções · Página 1 de 15',['Filtrar pelo nome'],['w:ZOMBIE','w:ZOMBIE_VILLAGER','a:Buscar','c:Próxima página'],'c:Voltar ao formulário'),
+ '<p>Usada para material, tipo, NPC, missão, tag e item. São 8 por página. Digite parte do nome e toque em <b>Buscar</b>; o nome completo já escolhe. Use uma palavra só.</p>'),
+
+mobs: T(j('Oficina · Mobs','',0,['a:Criar mob','a:Editar mob'],'c:Voltar'), '<p><b>Criar mob</b> pede o ID interno (letras, números e _, começando por letra, até 40). Começa como zumbi, nível 1, com a tabela do RPG; ID terminado em <code>Elite</code> já vem marcado como elite.</p><p><b>Editar mob</b> abre a lista.</p>')
+ + T(j('Editar mob','Página 1 de 4',0,['a:Barbabronze','a:PirataBandido','a:Digitar ID','a:Próxima página'],'c:Voltar'), '<p>10 por página, em ordem alfabética, ou "Digitar ID".</p>')
+ + T(j('Ajustar mob PirataBandido',"Mob 'PirataBandido' (mobs/PirataBandido.yml). Abra uma seção, aplique e volte para salvar.\nVida e dano calculados pela tabela do RPG.\nMudanças pendentes: nada mudou ainda",0,['w:Básico','w:Aparência e equipamento','w:Movimento e IA','w:Combate e drops','w:Loot sorteado','w:Avançado','g:Salvar e recarregar'],'r:Descartar alterações'),
+ '<p>Com a tabela ligada, mostra a vida e o dano que o mob vai ter. Ao salvar, o servidor recarrega tudo; se recusar, os arquivos voltam ao que eram.</p>')
+ + h('Básico') + campos([['Nome no jogo','Com cores (&amp;c, &amp;6...)'],['Tipo de mob','Lista do Minecraft'],['Nível mínimo e máximo','Iguais = nível fixo'],['Usar tabela RPG','Ligado: vida e dano vêm do nível e os manuais são descartados'],['Elite','Versão forte'],['Vida e dano manuais','Só com a tabela desligada'],['Armadura','O vanilla vai até 30'],['Arquétipo','Papel do mob (ex.: enxame, bruto, arqueiro)'],['Tamanho mínimo e máximo','Só slime e magma cube'],['Facção','Grupo a que pertence'],['Montaria','ID de outro mob'],['Ocultar das sugestões','Não aparece nas sugestões']])
+ + h('Aparência e equipamento') + campos([['Skin','Nome da skin (ver Importar skin)'],['Modelo 3D','Nome do .bbmodel. Não junte com skin'],['Equipamento (lista)','Item + posição: HAND, OFFHAND, HEAD, CHEST, LEGS, FEET'],['Barra de chefe, barra de vida, placa de nome','Listas de campo e valor']])
+ + h('Movimento e IA') + campos([['Parado','Não anda'],['Velocidade','0 a 2 (vanilla perto de 0,25)'],['Alcance de visão','Em blocos'],['Não queima no sol',''],['IA pronta','Nenhuma ou "guarda"'],['Objetivos e alvos de IA','Escolhe da lista; prioridade e parâmetros opcionais'],['Por onde não anda','Terreno e valor (-1 = não passa)']])
+ + h('Combate e drops') + campos([['Drops (como no painel)','Item, chance % (vazio = 100), quantidade (vazio = 1), só com missão ativa, evitar duplicado, parar quando o jogador tiver N, só de mob do nível N para cima. Botões "Escolher item Shandora" e "Escolher material"'],['Drops do MythicMobs','Linha crua'],['Habilidades','Linha de habilidade do MythicMobs'],['Modificadores de dano','Causa e multiplicador (0 = imune)'],['Mensagens de morte','']])
+ + h('Loot sorteado') + '<p>Vazio = vale a regra da origem (mundo, dungeon ou raid) da configuração dos itens.</p>' + campos([['Origem','mundo, dungeon ou raid'],['Chance de equipamento','0 a 1 (0.25 = 25%)'],['Chance de material de habilidade','0 a 1. Pela regra da equipe, fica 0'],['IL mínimo e máximo','1 a 300, juntos. Nível exigido = IL/5'],['Pesos das raridades','Comum a Lendário']])
+ + h('Avançado') + campos([['Opções do MythicMobs','Ex.: KnockbackResistance'],['Módulos',''],['Variáveis','Nome e valor']]),
+
+respawns: T(j('Oficina · Respawns','Para criar um respawn, marque o bloco com a varinha antes de preencher o ID.',0,['a:Receber varinha','a:Criar respawn','a:Editar respawn','a:Opções avançadas'],'c:Voltar'),
+ '<p><b>Varinha:</b> clique direito no bloco do chão onde os mobs vão nascer; o chat confirma a posição.</p><p><b>Criar:</b> ID (letras, números, _ e -) &gt; escolha o mob &gt; formulário.</p>')
+ + T(j('Novo spawner praia_1','PirataBandido em shandora4 100 64 200\nDrops, um por linha: item chance quantidade missao:nome ate:N',['Tempo para renascer: 60','Máximo de mobs: 1','Raio: 4','Raio na altura:','Ativação: 80','Nome neste lugar:','Grupo / tags','[x] Spawn dinâmico','Nível:  | [ ] Elite','Drops neste lugar','[ ] Trocar os drops do mob'],['g:Salvar'],'w:Cancelar'),
+ campos([['Tempo para renascer','Segundos'],['Quantidade máxima','Mobs vivos ao mesmo tempo'],['Raio onde nascem','Blocos'],['Raio na altura','Vazio = padrão do MythicMobs'],['Distância de ativação','Jogador mais longe que isso: não funciona'],['Nome que aparece neste lugar','Vazio = o do mob. Aceita &amp;cores'],['Grupo','Opcional'],['Liga com a tag','Só funciona para quem tem a tag. Vazio = todos'],['Desliga com a tag','Quem tem a tag deixa de contar'],['Ao matar, dá a tag','Para quem ajudou na luta'],['Spawn dinâmico','Mais jogadores perto, renasce mais rápido'],['Nível','25 ou 20-30. Vazio = o da ilha'],['Elite neste lugar','Liga ou desliga só aqui'],['Drops neste lugar','Ex.: <code>rum 50 2 missao:pacote ate:5</code>. Só item e chance são obrigatórios; chance em %'],['Trocar os drops do mob','Desligado = soma aos do mob']]))
+ + '<p>Se um valor estiver errado, o formulário reabre com o que você digitou e o motivo em vermelho.</p>'
+ + T(j('Respawn avançado · praia_1','Confira os limites antes de salvar. Apagar uma linha remove essa opção.',['ID do mob','Uma opção por linha (nome: valor)','Uma condição por linha'],['g:Validar e salvar'],'w:Cancelar'),
+ '<p>Opções e condições cruas do MythicMobs, para quem conhece. Também troca o mob do spawner.</p>'),
+
+itens: T(j('Oficina · Itens','',0,['a:Criar item','a:Editar item'],'c:Voltar'), '<p>ID com letras minúsculas, números e _, começando por letra.</p>')
+ + T(j('Item rum_do_marujo',"Item novo 'rum_do_marujo'. Confira a prévia antes de publicar.\n[prévia do item]",0,['w:Identidade','w:Descrição e atributos','w:Combate','w:Aparência e uso','w:Economia','a:Salvar e receber','g:Salvar'],'r:Cancelar (descarta o que mudou)'),
+ '<p>O menu mostra a <b>prévia do item</b> (passe o mouse) e, em peça com atributos, quanto da cota foi usado e o nível exigido.</p>')
+ + h('Identidade') + campos([['Nome','Com cores; sem cor vale a da raridade'],['Tipo','Arma, Armadura, Ferramenta, Consumível, Material, Missão ou chave, Cosmético, Outro'],['Raridade','Comum, Incomum, Raro, Épico, Lendário'],['Item do Minecraft de base','Botão que abre a lista de materiais'],['Nível mínimo','Só item sem IL'],['Nível de item (IL)','1 a 300; exige nível IL/5'],['Efeito do consumível','bento, bandagem, pocao_cura, medicamento'],['Profissão exigida',''],['Notas da equipe','Não aparecem no item']])
+ + h('Descrição e atributos') + campos([['Descrição','Uma linha por linha do item (linha em branco vale)'],['Atributos','Armadura, resistência, dano, velocidade de ataque, empurrão, vida máxima, velocidade, sorte, pulo; valor, se é % e onde vale'],['Encantamentos','Nome do Minecraft (ex.: sharpness) e nível 1 a 10']])
+ + h('Combate') + campos([['Categoria de arma',''],['Força','Dano de espada, machado e maça'],['Vitalidade','Vida'],['Defesa','Reduz dano recebido'],['Destreza','Crítico, esquiva, dano de adaga, arco, lança e tridente']])
+ + h('Aparência e uso') + campos([['Brilho de encantado',''],['Inquebrável',''],['Esconder atributos do vanilla','Já vem ligado'],['Cor de couro','#RRGGBB'],['Pilha máxima','1 a 64']])
+ + h('Economia') + campos([['Preço de compra e de venda','Em Berries; valem quando as lojas existirem']]),
+
+missoes: T(j('Missões','Para mudar ou tirar uma missão que já existe, use Editar ou Apagar e escolha pelo nome.',0,['g:Nova missão','a:Editar missão','r:Apagar missão'],'c:Voltar à Oficina'),
+ '<p><b>Nova missão</b> pede um apelido só da equipe (minúsculas, números, _ ou -, como <code>rum_do_marujo</code>).</p><p><b>Apagar</b> confirma antes: somem a conversa e o objetivo, e quem aceitou perde o andamento.</p>')
+ + T(j('Missão rum_do_marujo','Preencha cada parte e toque em Guardar. Nada muda no jogo até você tocar em Salvar.',0,['w:1. Nome e regras','w:2. Quem dá a missão','w:3. Falas, respostas e diário','w:4. O que o jogador faz','w:5. Recompensas','a:Ver como vai ficar','g:Salvar'],'r:Sair sem salvar'), '<p>"Ver como vai ficar" mostra a missão escrita antes de salvar.</p>')
+ + h('1. Nome e regras') + campos([['Nome',''],['Tipo','Principal, Secundária, De profissão, De bando, Diária, Evento'],['Nível mínimo','1 a 60'],['Profissão exigida',''],['Repetível','Em branco = uma vez só'],['Horas até repetir','Só em repetível'],['Notas','Não aparecem no jogo']])
+ + h('2. Quem dá a missão') + '<p>Dois botões: <b>Quem entrega</b> e <b>Quem recebe</b> (pode ser "o mesmo que entrega"), escolhidos pelo nome do NPC.</p>'
+ + h('3. Falas, respostas e diário') + campos([['Resumo (antes e depois de concluir)','Texto do diário do jogador'],['Falas','Ao oferecer, sem terminar, ao concluir, depois de concluída'],['Respostas','Os botões do jogador. Em branco usam: Pode deixar. / Agora não. / Já volto. / Valeu! / Até mais.']])
+ + h('4. O que o jogador faz') + '<p>Lista de objetivos (tudo precisa estar feito para entregar) e lista de missões exigidas antes.</p>' + tab(['Tipo de objetivo','O que vai em "Alvo"'],[['Matar mob','ID do mob (PirataBandido)'],['Coletar / Entregar','ID de item do servidor ou material (COPPER_NUGGET)'],['Ir até um lugar','<code>mundo;x;y;z;raio</code>'],['Falar com NPC','Número do NPC (e a fala dele)']])
+ + h('5. Recompensas') + campos([['XP e Berries',''],['Itens','Item do servidor ou material, 1 a 64'],['Comandos do console','Sem a barra; <code>%player%</code> é o jogador']]),
+
+npcs: T(j('NPCs','Os NPCs aparecem pelo número e nome. Na lista, dá para buscar.',0,['g:Novo NPC (fora do mapa)','a:Editar NPC','a:Trazer NPC até mim','a:Ir até o NPC','y:Guardar NPC (tirar do mapa)','r:Apagar NPC'],'c:Voltar à Oficina'),
+ tab(['Botão','Faz'],[['Novo','Abre o editor; o NPC fica fora do mapa até você trazer'],['Editar','Também lista os modelos da vila'],['Trazer','Coloca onde você está'],['Ir até','Teleporta você'],['Guardar','Tira do mapa sem apagar'],['Apagar','Confirma antes; NPC usado por missão não é apagado']]))
+ + T(j('NPC 12','Preencha cada parte e toque em Guardar.',0,['w:1. Aparência','w:2. Equipamento','w:3. Conversas e cenas','a:Ver como vai ficar','g:Salvar'],'r:Sair sem salvar'), '<p>Avisos em amarelo aparecem no menu. Ao salvar, o jogo aplica no boneco e gera a conversa.</p>')
+ + h('Aparência') + campos([['Nome','Com cores'],['Tipo de corpo','PLAYER, VILLAGER, WANDERING_TRADER, PARROT, CAT, WOLF'],['Skin','Arquivo .png da pasta de skins ou nick de jogador'],['Olhar para quem chega perto',''],['Modelo','A vila copia este NPC com a mesma conversa (nome de uma palavra)'],['Notas','']])
+ + h('Equipamento') + '<p>Mão principal, mão secundária, capacete, peitoral, calça e bota, pelo nome do material (ex.: <code>IRON_SWORD</code>).</p>'
+ + h('Conversas e cenas') + T(j('Conversas e cenas - NPC 12','',['Fala padrão'],['a:Conversa principal (2)','a:Cena depois_do_eixo (1)','a:+ Nova cena','g:Guardar e voltar'],'c:Voltar sem guardar'),
+ '<p><b>Fala padrão:</b> usada sem conversa e sem missão.</p><p><b>Cena:</b> conversa que só aparece em certos casos. Se duas servirem, ganha a de cima ("Subir cena").</p>')
+ + T(j('Conversa principal','O NPC diz:\n"Perdi meu rum."\n\nBotões do jogador (clique para mudar):',0,['w:Eu procuro (missão rum_do_marujo)','w:Tchau (fecha)','g:+ Novo botão do jogador','a:Mudar o que o NPC diz'],'c:Voltar'),
+ '<p>Você monta a conversa do jeito que o jogador vê. Cada botão mostra entre parênteses para onde leva. Fala em <b class="y">amarelo</b> é uma fala sem botão que chegue nela. Dentro de uma resposta há "Apagar esta fala" e "Voltar um passo".</p>')
+ + T(j('Botão do jogador','O jogador diz:\n"Tchau"\n\nDepois disso, a conversa fecha.',0,['g:O NPC responde','a:Fecha a conversa','a:Oferece uma missão','a:Leva a uma fala já escrita','w:Mudar o texto do botão','w:Extras: tag, item, comando','w:Subir este botão','r:Apagar este botão'],'c:Voltar'),
+ campos([['Comando ao clicar','Sem a barra'],['Dar ou tirar a tag',''],['Concluir missão',''],['Dar item, tirar item, quantidade','']]) + '<p>Isso é o que há em "Extras".</p>')
+ + T(j('Quando aparece','',['Nome da cena','A missão está: ...','Nível mínimo','Profissão'],['a:Só se tem a tag: -','a:Só se não tem a tag: -','a:Missão: -','a:Só com este item: -','g:Aplicar'],'c:Voltar sem mudar'),
+ '<p>As condições da cena. Sem nenhuma, aparece sempre. Nos botões com "-" abre a lista; "+ novo" deixa digitar e "em branco" limpa.</p>'),
+
+tags: T(j('Tags','Uma tag é algo que o jogo guarda sobre o jogador. Um botão dá ou tira; uma cena depende dela.',0,['g:Nova tag','a:conheceu_barba'],'c:Voltar à Oficina'),
+ '<p>Nome com minúsculas, números e _ (ex.: <code>conheceu_barba</code>).</p>')
+ + T(j('Tag conheceu_barba','Usada em: ...\n\nJogadores com a tag (2): ...',0,['g:Dar a um jogador','a:Tirar de um jogador','a:Renomear','r:Apagar'],'c:Voltar às tags'),
+ '<p>Mostra onde é usada e quem tem. "Dar" lista quem está online. Renomear troca também nas conversas e nos jogadores. Apagar só se nenhuma conversa usa, e tira de todos.</p>'),
+
+dungeons: T(j('Oficina · Dungeons','',0,['a:Criar dungeon','a:Abrir mundo-modelo','a:Salvar e sair do modelo','a:Varinha do construtor','a:Marcar áreas e encontros','a:Criar portal ou vincular NPC'],'c:Voltar'),
+ tab(['Botão','Faz'],[['Criar','Mundo vazio com plataforma 50x50'],['Abrir','Leva você ao modelo, em criativo'],['Salvar e sair','Volta para onde estava'],['Varinha','Esquerdo = ponto A, direito = ponto B']]))
+ + T(j('Oficina · Áreas e encontros','Dentro do mundo-modelo, selecione os dois cantos com a varinha.',0,['a:Marcar entrada','a:Marcar saída','a:Posicionar chefe','a:Posicionar grupo de mobs','a:Listar marcações'],'c:Voltar'),
+ '<p>Chefe e grupo abrem um menu de baú com os mobs. O grupo pede a quantidade antes. O chat avisa quantos blocos de chão a área tem.</p>')
+ + T(j('Oficina · Portal','Tempo abre pela região selecionada. NPC abre por conversa. Para vincular, aponte para o NPC do Citizens.',['Nome da dungeon','Ação: tempo / npc / vincular'],['g:Aplicar'],'c:Voltar sem aplicar'),
+ tab(['Ação','Faz'],[['tempo','Portal no mundo normal: entra quem fica parado na área selecionada'],['npc','Portal aberto pela conversa com o NPC'],['vincular','Olhe para o NPC (até 5 blocos) e ligue à dungeon']]) + '<p>A área precisa cobrir a altura dos pés.</p>'),
+
+skin: T(j('Oficina · Importar skin','',['ID da skin','URL HTTPS do PNG ou nick:CONTA','[ ] Substituir skin de mesmo ID'],['g:Importar'],'c:Voltar sem aplicar'),
+ '<p>Exemplo de fonte: <code>nick:Notch</code> ou um link <code>https://...png</code>, sem espaços. Depois use o ID no campo Skin do mob. O botão só aparece com o LibsDisguises ligado.</p>'),
+
+rpg: T(j('Oficina · Ferramentas do RPG','',0,['a:Receber bancada de profissão','a:Pergaminho de receita','a:Receber Log Pose','a:Receber Eternal Pose'],'c:Voltar'),
+ tab(['Botão','Pede','Faz'],[['Bancada','ID da profissão (ex.: cozinheiro)','Entrega o bloco; só o dono da profissão usa'],['Pergaminho','ID de uma receita cadastrada','Botão direito ensina a receita'],['Log Pose','nada','Entrega uma Log Pose'],['Eternal Pose','ID da ilha (ex.: P1)','Aponta sempre para aquela ilha']]))
+};
+for (const e of document.querySelectorAll('[data-t]')) e.innerHTML = conteudo[e.dataset.t];
+for (const t of document.querySelectorAll('h2')) document.getElementById('ind').insertAdjacentHTML('beforeend', `<a href="#${t.id}">${t.textContent}</a>`);
+</script>
+</body>
+</html>
