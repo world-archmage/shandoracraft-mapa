@@ -1,8 +1,7 @@
 // Liga as páginas do Omni (no iframe) ao Python daqui e ao plugin no servidor, pelo intermediário.
 'use strict';
 const $ = id => document.getElementById(id);
-const local = location.hostname === 'localhost';
-let RELAY = local ? location.origin + '/' : '';
+let RELAY = '';
 const status = t => $('status').textContent = t;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const arquivos = new Map(); // 'pedacos/0.0.png' -> blob:
@@ -25,41 +24,44 @@ async function abrirMensagem(m) {
   const claro = await crypto.subtle.decrypt({name: 'AES-GCM', iv: tudo.subarray(0, 12), additionalData: texto.encode('site')}, chave, tudo.subarray(12));
   return JSON.parse(new TextDecoder().decode(claro));
 }
-async function relay(corpo) {
-  const r = await (await fetch(RELAY, {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({sala, ...corpo})})).json();
-  if (r.erro) throw new Error('o intermediário recusou: ' + r.erro);
-  return r;
-}
-
-// um pedido do Python por vez; a presença passa por fora. Uma só leitura da caixa distribui as respostas
-let fila = Promise.resolve(), lendo = false;
-const emFila = f => (fila = fila.then(f, f));
+// ligação aberta com o intermediário; mensagem grande vai em pedaços "quantosFaltam|texto"
+const PEDACO = 500000;
 const esperando = new Map(); // id do pedido -> quem recebe a resposta
-async function lerCaixa() {
-  if (lendo) return;
-  lendo = true;
-  try {
-    while (esperando.size) {
-      await espera(local ? 200 : 1500);
-      for (const m of (await relay({pegar: 'site'})).msgs) {
-        const r = await abrirMensagem(m).catch(() => null);
-        if (r && esperando.has(r.id)) esperando.get(r.id)(r);
-      }
-    }
-  } catch (e) {
-    for (const entregar of esperando.values()) entregar({ok: false, erro: e.message});
-  }
-  lendo = false;
+let ligacao = null;
+function ligar() {
+  return ligacao ??= new Promise((pronta, falhou) => {
+    const ws = new WebSocket(`${RELAY.replace(/\/+$/, '')}/?sala=${sala}&eu=site`);
+    let partes = '';
+    ws.onopen = () => pronta(ws);
+    ws.onerror = () => falhou(new Error('não alcancei o intermediário'));
+    ws.onclose = () => { ligacao = null; };
+    ws.onmessage = async e => {
+      const barra = e.data.indexOf('|');
+      if (barra < 0) return; // pong
+      partes += e.data.slice(barra + 1);
+      if (!e.data.startsWith('0|')) return;
+      const inteira = partes;
+      partes = '';
+      const r = await abrirMensagem(inteira).catch(() => null);
+      if (r) esperando.get(r.id)?.(r);
+    };
+  }).catch(e => { ligacao = null; throw e; });
 }
+setInterval(() => ligacao?.then(ws => ws.readyState === 1 && ws.send('ping'), () => {}), 30000);
+
+// um pedido do Python por vez; a presença e a checagem do servidor passam por fora
+let fila = Promise.resolve();
+const emFila = f => (fila = fila.then(f, f));
 async function plugin(t, extra = {}) {
   if (encerrada) throw new Error('a sessão acabou; peça outro link com /omni');
   const id = crypto.randomUUID();
+  const ws = await ligar(), msg = await cifrar('plugin', {t, id, ...extra});
   const resposta = new Promise((ok, falha) => {
-    const prazo = setTimeout(() => { esperando.delete(id); falha(new Error('o servidor não respondeu; ele está ligado e a sessão ainda vale?')); }, 90000);
+    const prazo = setTimeout(() => { esperando.delete(id); falha(new Error('o servidor não respondeu; ele está ligado e a sessão ainda vale?')); }, 30000);
     esperando.set(id, r => { clearTimeout(prazo); esperando.delete(id); ok(r); });
   });
-  await relay({por: 'plugin', msg: await cifrar('plugin', {t, id, ...extra})});
-  lerCaixa();
+  const total = Math.ceil(msg.length / PEDACO);
+  for (let i = 0; i < total; i++) ws.send(`${total - 1 - i}|${msg.slice(i * PEDACO, (i + 1) * PEDACO)}`);
   const r = await resposta;
   if (r.expira) expira = r.expira;
   if (r.desfazer) omni?.estado_desfazer(JSON.stringify(r.desfazer)); // na primeira foto o Python ainda não carregou
@@ -76,16 +78,21 @@ function guardarRascunho() {
   relogioRascunho = setTimeout(() => emFila(() => plugin('rascunho', {arquivos: JSON.parse(omni.rascunhos())}))
     .catch(e => status('O rascunho não foi guardado no servidor: ' + e.message)), 4000);
 }
+// fora da fila: conferir o servidor não pode segurar um clique
+let conferindo = false;
 async function conferirServidor() {
-  if (Date.now() - conferido < 20000 || encerrada) return;
+  if (conferindo || Date.now() - conferido < 10000 || encerrada) return;
+  conferindo = true;
   conferido = Date.now();
-  const r = await plugin('mudou');
-  if (r.zip) carregarFoto(r, false);
+  try {
+    const r = await plugin('mudou');
+    if (r.zip) emFila(() => carregarFoto(r, false));
+  } catch (e) {}
+  conferindo = false;
 }
 async function atender(url, opcoes) {
   const metodo = opcoes.method || 'GET', corpo = opcoes.body || '';
   const pedido = metodo === 'POST' ? JSON.parse(corpo) : {};
-  if (pedido.acao === 'auto' || pedido.acao === 'assinatura') await conferirServidor();
   if (pedido.acao === 'desfazer') {
     carregarFoto(await plugin('desfazer', {tipo: url === 'enviar' ? 'mapa' : 'historias'}), true);
     return resposta({mensagem: 'Desfeito: os arquivos voltaram e as edições estão pendentes de novo.'});
@@ -184,7 +191,9 @@ function desenharMarcas() {
 }
 setInterval(desenharMarcas, 100);
 setInterval(async () => {
-  if (!omni || encerrada || document.hidden || avisando) return;
+  if (!omni || encerrada || document.hidden) return;
+  conferirServidor();
+  if (avisando) return;
   avisando = true;
   try {
     const r = await plugin('presenca', {aqui: espiar()});
@@ -193,7 +202,7 @@ setInterval(async () => {
     if (r.versao !== versao) { versao = r.versao; conferido = 0; } // alguém gravou: a próxima checagem busca já
   } catch (e) {}
   avisando = false;
-}, local ? 1000 : 4000);
+}, 2000);
 
 // ---------------------------------------------------------------- sessão
 function acabar(motivo) {
@@ -239,7 +248,7 @@ async function abrirPacote(chaveDoPacote) {
   const link = new URLSearchParams(location.hash.slice(1) || sessionStorage.getItem('omni:link') || '');
   const s = link.get('s'), r = link.get('r') || '';
   if (!s) return status('Abra pelo link que o /omni manda no jogo.');
-  if (r.startsWith('https://script.google.com/')) RELAY = r; // no computador, sem r, usa o de teste
+  if (r.startsWith('wss://') || r.startsWith('ws://localhost')) RELAY = r;
   if (!RELAY) return status('Link sem o endereço do intermediário: confira o config.yml do plugin.');
   sessionStorage.setItem('omni:link', link);
   history.replaceState(null, '', location.pathname); // o link não fica no histórico
