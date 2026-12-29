@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Omni</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14181f; color: #e8e8e8; font: 14px system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #barra { display: flex; gap: 12px; align-items: center; padding: 6px 12px; }
+  #status { flex: 1; }
+  button { font: inherit; padding: 3px 12px; }
+  #outros { display: flex; gap: 14px; flex-wrap: wrap; }
+  .marca { position: fixed; pointer-events: none; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid var(--cor); color: var(--cor); font: 11px system-ui; white-space: nowrap; line-height: 36px; text-shadow: 0 0 3px #000; }
+  .marca.ativa { width: 22px; height: 22px; border-width: 3px; line-height: 50px; }
+  iframe { flex: 1; border: 0; width: 100%; }
+</style>
+</head>
+<body>
+<div id="barra"><span id="status" role="status">Abrindo...</span><span id="outros"></span><span id="tempo"></span>
+  <button id="renovar" hidden>Renovar</button><button id="sair" hidden>Encerrar sessão</button></div>
+<iframe id="tela" title="Omni"></iframe><div id="marcas" aria-hidden="true"></div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js"></script>
+<script src="omni.js"></script>
+</body>
+</html>
