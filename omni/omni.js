@@ -127,6 +127,9 @@ async function atender(url, opcoes) {
 }
 window.omniFetch = (url, opcoes = {}) => emFila(() => atender(url, opcoes).catch(e => resposta({erro: e.message})));
 window.omniSkin = nome => omni.skin(nome);
+// cota de pontos do item enquanto se edita; plugin antigo não conhece o pedido e a linha fica vazia
+window.omniCota = (nome, item) => plugin('cota', {nome, item: JSON.stringify(item)})
+  .catch(e => e.message === 'pedido desconhecido' ? {} : {erro: e.message});
 window.omniAbrir = (qual = pagina) => {
   pagina = qual;
   // as páginas são as do computador: aqui só se troca o que depende de haver um servidor local
