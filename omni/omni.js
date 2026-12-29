@@ -43,7 +43,8 @@ function ligar() {
       const inteira = partes;
       partes = '';
       const r = await abrirMensagem(inteira).catch(() => null);
-      if (r) esperando.get(r.id)?.(r);
+      if (r?.t === 'vivo') aoVivo(r);
+      else if (r) esperando.get(r.id)?.(r);
     };
   }).catch(e => { ligacao = null; throw e; });
 }
@@ -68,7 +69,7 @@ async function plugin(t, extra = {}) {
   if (!r.ok) throw new Error(r.erro);
   return r;
 }
-const carregarFoto = (r, comRascunhos) => omni.carregar(r.zip, JSON.stringify(r.rascunho), comRascunhos);
+const carregarFoto = (r, comRascunhos, juntar) => omni.carregar(r.zip, JSON.stringify(juntar ? r.voltou : r.rascunho), comRascunhos, !!juntar);
 
 // ---------------------------------------------------------------- o que as páginas pedem
 const resposta = (corpo, status = 200) => new Response(typeof corpo === 'string' ? corpo : JSON.stringify(corpo), {status});
@@ -78,26 +79,31 @@ function guardarRascunho() {
   relogioRascunho = setTimeout(() => emFila(() => plugin('rascunho', {arquivos: JSON.parse(omni.rascunhos())}))
     .catch(e => status('O rascunho não foi guardado no servidor: ' + e.message)), 4000);
 }
-// fora da fila: conferir o servidor não pode segurar um clique
+// na fila: uma foto que chega atrasada não pode passar por cima do que acabou de ser enviado
 let conferindo = false;
+async function buscarNovidade() {
+  const r = await plugin('mudou');
+  if (r.zip) carregarFoto(r, false);
+}
 async function conferirServidor() {
   if (conferindo || Date.now() - conferido < 10000 || encerrada) return;
   conferindo = true;
   conferido = Date.now();
-  try {
-    const r = await plugin('mudou');
-    if (r.zip) emFila(() => carregarFoto(r, false));
-  } catch (e) {}
+  await emFila(buscarNovidade).catch(() => {});
   conferindo = false;
 }
 async function atender(url, opcoes) {
   const metodo = opcoes.method || 'GET', corpo = opcoes.body || '';
   const pedido = metodo === 'POST' ? JSON.parse(corpo) : {};
   if (pedido.acao === 'desfazer') {
-    carregarFoto(await plugin('desfazer', {tipo: url === 'enviar' ? 'mapa' : 'historias'}), true);
+    const r = await plugin('desfazer', {tipo: url === 'enviar' ? 'mapa' : 'historias'});
+    carregarFoto(r, true, !!r.voltou); // plugin antigo não manda "voltou": já vem tudo em "rascunho"
+    guardarRascunho();
     return resposta({mensagem: 'Desfeito: os arquivos voltaram e as edições estão pendentes de novo.'});
   }
   if (pedido.acao === 'atualizar') carregarFoto(await plugin('foto'), false);
+  // conferir e enviar sempre contra o que está no servidor agora, para o conflito aparecer antes
+  if (pedido.acao === 'ver' || pedido.acao === 'enviar') await buscarNovidade();
   const r = JSON.parse(omni.atender(metodo, url, corpo));
   if (r.npc !== undefined) {
     const novo = await plugin('npc', {nome: r.npc});
@@ -109,6 +115,8 @@ async function atender(url, opcoes) {
       omni.confirmar(JSON.stringify((await plugin('aplicar', r.aplicar)).arquivos));
     } catch (e) {
       omni.reverter();
+      // pode ter sido outra pessoa enviando, ou o servidor gravou e a resposta se perdeu: relê tudo
+      await plugin('foto').then(r => carregarFoto(r, false)).catch(() => {});
       return resposta({erro: e.message});
     }
     guardarRascunho();
@@ -134,75 +142,200 @@ window.omniAbrir = (qual = pagina) => {
     const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
     Object.defineProperty(HTMLImageElement.prototype, 'src', {...src, set(v) { src.set.call(this, parent.omniArquivo(v)); }});
   <\/script>`;
+  $('tela').onload = () => { ouvirPagina(paginaDentro()); paginaDentro().eval(TRAVAR[qual]); };
   $('tela').srcdoc = ajustada.replace(/<head>|<meta charset[^>]*>/i, achado => achado + ponte);
 };
 
 // ---------------------------------------------------------------- os outros ADMs
 const CORES = ['#f2c14e', '#5ad1a0', '#ff7aa8', '#7ab8ff', '#c79bff'];
-let outros = [], versao = 0, avisando = false;
-// lê o que a página está mostrando; roda dentro dela porque as variáveis são "let"
+const cor = nome => CORES[[...nome].reduce((s, c) => s + c.charCodeAt(0), 0) % CORES.length];
+let outros = [], travas = {}, versao = 0, avisando = false, minhaChave = '', temAoVivo = false;
+const vivos = new Map(); // dono -> o último cursor e digitação que chegou
+
+// roda dentro da página, porque as variáveis dela são "let"
+// sel: o que está aberto; meus: o que já tem mudança minha; quer: o que peço para travar
 const ESPIAR = {
   mapa: `(() => {
-    const aqui = {tela: document.querySelector('#abas [aria-pressed=true]')?.textContent || 'Mapa', marcas: []};
-    const s = marcado && spawners.find(x => x.nome === (marcado.nome || marcado));
-    if (s) aqui.marcas.push({x: s.x, z: s.z, t: s.nome, ativo: true}), aqui.mexendo = 'spawner ' + s.nome;
-    if (ilhaSel) aqui.marcas.push({x: ilhaSel.x, z: ilhaSel.z, t: ilhaSel.id, ativo: true}), aqui.mexendo = 'ilha ' + ilhaSel.id;
-    for (const [nome, e] of Object.entries(edits)) if (e) aqui.marcas.push({x: e.x, z: e.z, t: nome});
+    const tela = document.querySelector('#abas [aria-pressed=true]')?.textContent || 'Mapa';
+    const aqui = {tela, marcas: []};
+    let sel = '', nome = '';
+    if (tela === 'Mobs') { if (mobAberto) sel = 'mob:' + mobAberto, nome = 'mob ' + mobAberto; }
+    else if (tela === 'Itens') { if (itemAberto) sel = 'item:' + itemAberto, nome = 'item ' + itemAberto; }
+    else {
+      const s = marcado && spawners.find(x => x.nome === (marcado.nome || marcado));
+      if (s) aqui.marcas.push({x: s.x, z: s.z, t: s.nome, ativo: true}), sel = 'spawner:' + s.nome, nome = 'spawner ' + s.nome;
+      else if (ilhaSel) aqui.marcas.push({x: ilhaSel.x, z: ilhaSel.z, t: ilhaSel.id, ativo: true}), sel = 'ilha:' + ilhaSel.id, nome = 'ilha ' + ilhaSel.id;
+    }
+    for (const [n, e] of Object.entries(edits)) if (e) aqui.marcas.push({x: e.x, z: e.z, t: n});
     for (const id of Object.keys(fichas)) { const i = D.ilhas.find(y => y.id === id); if (i && Object.keys(fichas[id]).length) aqui.marcas.push({x: i.x, z: i.z, t: id}); }
-    aqui.pendentes = Object.values(edits).length + Object.values(fichas).concat(Object.values(mobFichas)).filter(f => Object.keys(f).length).length;
-    aqui.marcas = aqui.marcas.filter((m, i, l) => l.findIndex(o => o.t === m.t) === i).slice(0, 200); // o selecionado vem primeiro
+    aqui.marcas = aqui.marcas.filter((m, i, l) => l.findIndex(o => o.t === m.t) === i).slice(0, 200);
+    const meus = [...Object.keys(edits).map(n => 'spawner:' + n), ...Object.keys(fichas).map(n => 'ilha:' + n),
+      ...Object.keys(mobFichas).map(n => 'mob:' + n), ...Object.keys(itemFichas).map(n => 'item:' + n)];
+    aqui.pendentes = meus.length;
+    // spawner novo não trava: duas pessoas podem estar criando um "novo_1" cada uma
+    const trava = k => k && !(k.startsWith('spawner:') && !originais.has(k.slice(8)));
+    aqui.mexendo = nome;
+    aqui.sel = sel;
+    aqui.meus = meus;
+    aqui.quer = [sel, ...meus].filter(trava).slice(0, 200);
     return aqui;
   })()`,
-  historias: `(() => ({tela: {npcs: 'NPCs', missoes: 'Missões', tags: 'Tags'}[aba] || aba, mexendo: sel ? String(aba === 'npcs' ? nomeNpc(sel) : nomeMissao(sel)) : '', marcas: [],
-    pendentes: S ? Object.keys(S.rascunho.npcs).length + Object.keys(S.rascunho.missoes).length : 0}))()`,
+  historias: `(() => {
+    const meus = S ? ['npcs', 'missoes'].flatMap(a => Object.keys(S.rascunho[a]).map(i => a + ':' + i)) : [];
+    const id = sel && (aba === 'npcs' || aba === 'missoes') ? aba + ':' + sel : '';
+    return {tela: {npcs: 'NPCs', missoes: 'Missões', tags: 'Tags'}[aba] || aba, sel: id, meus, pendentes: meus.length,
+      mexendo: id ? String(aba === 'npcs' ? nomeNpc(sel) : nomeMissao(sel)) : '', marcas: [], quer: [id, ...meus].filter(Boolean).slice(0, 200)};
+  })()`,
 };
+// tudo que muda passa por estas funções da página: o que está travado não muda, nem arrastando
+const TRAVAR = {
+  mapa: `{ const a = mudar, b = mudarIlha, c = mudarMob;
+    mudar = (n, s) => parent.omniTravado('spawner:' + n) || a(n, s);
+    mudarIlha = (i, k, v) => parent.omniTravado('ilha:' + i.id) || b(i, k, v);
+    mudarMob = (i, k, v) => parent.omniTravado('mob:' + i) || c(i, k, v); }`,
+  historias: `{ const a = mudar; mudar = (s, i, d) => parent.omniTravado(s + ':' + i) || a(s, i, d); }`,
+};
+const paginaDentro = () => $('tela').contentWindow;
 function espiar() {
-  try { return $('tela').contentWindow.eval(ESPIAR[pagina]); } catch (e) { return {tela: pagina, marcas: []}; } // página ainda abrindo
+  try { return paginaDentro().eval(ESPIAR[pagina]); } catch (e) { return {tela: pagina, marcas: []}; } // página ainda abrindo
 }
+let meus = new Set();
+window.omniTravado = k => !!travas[k] && !meus.has(k);
+window.omniUsado = nome => outros.some(o => o.marcas.some(m => m.t === nome));
+
+// ---- meu cursor e o que estou digitando
+let meuCursor = null, digito = null, enviado = '';
+function caminho(el) { // endereço do elemento, igual na tela dos outros
+  const partes = [];
+  while (el && !el.id && el.parentElement) {
+    partes.unshift(`${el.tagName.toLowerCase()}:nth-child(${[...el.parentElement.children].indexOf(el) + 1})`);
+    el = el.parentElement;
+  }
+  return [el?.id ? '#' + CSS.escape(el.id) : 'html', ...partes].join('>');
+}
+function ouvirPagina(w) {
+  w.addEventListener('pointermove', e => {
+    if (e.target.id === 'c') {
+      const [x, z] = w.eval('mundo')(e);
+      meuCursor = {x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10};
+    } else {
+      const r = e.target.getBoundingClientRect();
+      meuCursor = {el: caminho(e.target), fx: +((e.clientX - r.left) / (r.width || 1)).toFixed(3), fy: +((e.clientY - r.top) / (r.height || 1)).toFixed(3)};
+    }
+  }, true);
+  w.addEventListener('input', e => {
+    const c = e.target;
+    if (!/^(INPUT|TEXTAREA)$/.test(c.tagName) || c.type === 'file' || c.type === 'password') return;
+    digito = {campo: caminho(c), texto: String(c.value).slice(-200)};
+  }, true);
+  w.addEventListener('focusout', () => { digito = null; }, true);
+}
+setInterval(async () => {
+  if (!temAoVivo || !outros.length || encerrada || document.hidden) return;
+  // trocar de tela não dispara focusout: só vale o texto do campo que ainda está em foco
+  try { const f = paginaDentro().document.activeElement; if (digito && caminho(f) !== digito.campo) digito = null; } catch (e) {}
+  const aqui = espiar(), msg = {t: 'vivo', tela: aqui.tela, sel: aqui.sel || '', c: meuCursor, d: digito};
+  const texto = JSON.stringify(msg);
+  if (texto === enviado) return;
+  enviado = texto;
+  try { (await ligar()).send('0|' + await cifrar('plugin', msg)); } catch (e) {}
+}, 80);
+function aoVivo(r) {
+  vivos.set(r.dono, {...r, chegou: Date.now()});
+  desenhar();
+}
+
 function mostrarOutros() {
-  $('outros').replaceChildren(...outros.map((o, i) => {
+  $('outros').replaceChildren(...outros.map(o => {
     const s = document.createElement('span');
-    s.textContent = `${o.dono}: ${o.tela}${o.mexendo ? ', ' + o.mexendo : ''}${o.pendentes ? ` (${o.pendentes} por enviar)` : ''}`;
-    s.style.color = CORES[i % CORES.length];
+    const d = vivos.get(o.dono)?.d;
+    s.textContent = `${o.dono}${o.ausente ? ' (ausente)' : ''}: ${o.tela}${o.mexendo ? ', ' + o.mexendo : ''}${d ? `, digitando "${d.texto.slice(-30)}"` : ''}${o.pendentes ? ` (${o.pendentes} por enviar)` : ''}`;
+    s.style.color = cor(o.dono);
     return s;
   }));
 }
-// as marcas dos outros acompanham o arrastar e o zoom do seu mapa
-function desenharMarcas() {
-  const tela = $('tela'), camada = $('marcas');
-  let vista = null;
-  if (pagina === 'mapa' && outros.length) try {
-    vista = tela.contentWindow.eval(`(() => { const b = document.querySelector('canvas').getBoundingClientRect(); return b.width ? [b.left, b.top, b.width, b.height, ox, oz, zoom] : null; })()`);
-  } catch (e) {}
-  const novas = [];
-  if (vista) {
-    const [left, top, w, h, ox, oz, zoom] = vista, base = tela.getBoundingClientRect();
-    outros.forEach((o, i) => o.marcas.forEach(m => {
-      const x = (m.x - ox) * zoom, y = (m.z - oz) * zoom;
-      if (x < 0 || y < 0 || x > w || y > h) return;
-      const d = document.createElement('div');
-      d.className = m.ativo ? 'marca ativa' : 'marca';
-      d.style.cssText = `left:${base.left + left + x}px;top:${base.top + top + y}px;--cor:${CORES[i % CORES.length]}`;
-      d.textContent = `${o.dono}: ${m.t}`;
-      novas.push(d);
-    }));
-  }
-  camada.replaceChildren(...novas);
+
+// ---- o que aparece por cima da página
+const desenhos = new Map(); // chave -> elemento, reaproveitado para o cursor deslizar
+function desenhar() {
+  const usados = new Set();
+  const por = (chave, classe, x, y, dono, texto) => {
+    let d = desenhos.get(chave);
+    if (!d) desenhos.set(chave, d = $('marcas').appendChild(document.createElement('div')));
+    d.className = classe;
+    d.style.left = x + 'px';
+    d.style.top = y + 'px';
+    d.style.setProperty('--cor', cor(dono));
+    if (d.textContent !== texto) d.textContent = texto;
+    usados.add(chave);
+    return d;
+  };
+  try {
+    const tela = $('tela'), w = paginaDentro(), doc = w.document, base = tela.getBoundingClientRect(), aqui = espiar();
+    const vista = pagina === 'mapa' ? w.eval(`(() => { const b = document.querySelector('#c').getBoundingClientRect(); return b.width ? [b.left, b.top, b.width, b.height, ox, oz, zoom] : null; })()`) : null;
+    const noMapa = (mx, mz) => {
+      if (!vista) return null;
+      const [left, top, lw, lh, ox, oz, zoom] = vista, x = (mx - ox) * zoom, y = (mz - oz) * zoom;
+      return x < 0 || y < 0 || x > lw || y > lh ? null : [base.left + left + x, base.top + top + y];
+    };
+    const caixa = el => { const r = el && doc.querySelector(el)?.getBoundingClientRect(); return r?.width ? r : null; };
+    for (const o of outros) {
+      for (const m of o.marcas) {
+        const p = noMapa(m.x, m.z);
+        if (p) por(o.dono + m.t, m.ativo ? 'marca ativa' : 'marca', ...p, o.dono, `${o.dono}: ${m.t}`);
+      }
+      const v = vivos.get(o.dono);
+      if (!v || o.ausente || v.tela !== aqui.tela || Date.now() - v.chegou > 30000) continue;
+      let p = null;
+      if (v.c?.el) {
+        const r = caixa(v.c.el);
+        if (r) p = [base.left + r.left + v.c.fx * r.width, base.top + r.top + v.c.fy * r.height];
+      } else if (v.c) p = noMapa(v.c.x, v.c.z);
+      if (p) por(o.dono + '/cursor', 'cursor', ...p, o.dono, o.dono + (v.d ? ': ' + v.d.texto.slice(-60) : ''));
+      // os dois com a mesma coisa aberta: o texto aparece no próprio campo
+      const r = v.d && v.sel && v.sel === aqui.sel && caixa(v.d.campo);
+      if (r) Object.assign(por(o.dono + '/campo', 'campo', base.left + r.left, base.top + r.top, o.dono, v.d.texto).style, {width: r.width + 'px', height: r.height + 'px'});
+    }
+    // trava
+    meus = new Set(aqui.meus || []);
+    const dono = aqui.sel && omniTravado(aqui.sel) ? travas[aqui.sel] : '';
+    doc.querySelectorAll('#edicao, #mobFicha, #itemFicha, #editor').forEach(el => { el.inert = !!dono; el.style.opacity = dono ? 0.6 : ''; });
+    const aviso = dono ? `${dono} está mexendo nisto: por enquanto só dá para olhar.` : '';
+    if (aviso) status(aviso);
+    else if ($('status').textContent.endsWith('só dá para olhar.')) status('');
+    if ((aqui.sel || '') !== minhaChave) { minhaChave = aqui.sel || ''; presenca(); } // avisa já quem pegou
+  } catch (e) {} // página ainda abrindo
+  for (const [chave, d] of desenhos) if (!usados.has(chave)) { d.remove(); desenhos.delete(chave); }
 }
-setInterval(desenharMarcas, 100);
-setInterval(async () => {
-  if (!omni || encerrada || document.hidden) return;
-  conferirServidor();
-  if (avisando) return;
+setInterval(() => omni && !encerrada && desenhar(), 100);
+
+async function presenca() {
+  if (!omni || encerrada || avisando) return;
   avisando = true;
   try {
-    const r = await plugin('presenca', {aqui: espiar()});
+    const r = await plugin('presenca', {aqui: {...espiar(), ausente: document.hidden}});
+    despedida = await cifrar('plugin', {t: 'fui', id: crypto.randomUUID()}); // pronta: ao fechar não há tempo de cifrar
     outros = r.outros;
+    travas = r.travas || {};
+    temAoVivo = !!r.travas;
+    enviado = ''; // quem acabou de chegar recebe o cursor parado
     mostrarOutros();
     if (r.versao !== versao) { versao = r.versao; conferido = 0; } // alguém gravou: a próxima checagem busca já
   } catch (e) {}
   avisando = false;
-}, 2000);
+}
+// o relógio roda num Worker: o navegador atrasa muito os relógios da própria aba quando ela fica escondida,
+// e sem sinal o que a pessoa está mexendo destravaria
+new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 2000)'], {type: 'text/javascript'}))).onmessage = () => {
+  if (!omni || encerrada) return;
+  if (!document.hidden) conferirServidor();
+  presenca();
+};
+document.addEventListener('visibilitychange', () => presenca()); // o "ausente" aparece e some na hora
+let despedida = '';
+addEventListener('pagehide', () => {
+  if (despedida && !encerrada) ligacao?.then(ws => ws.readyState === 1 && ws.send('0|' + despedida));
+});
 
 // ---------------------------------------------------------------- sessão
 function acabar(motivo) {
@@ -223,7 +356,9 @@ setInterval(() => {
   else if ($('status').textContent === aviso) status('');
 }, 1000);
 $('renovar').onclick = () => emFila(() => plugin('renovar')).catch(e => status(e.message));
-$('sair').onclick = () => emFila(() => plugin('sair')).then(() => acabar('Sessão encerrada.'), e => status(e.message));
+// o rascunho ainda esperando os 4 s vai antes de encerrar
+const guardarJa = async () => { clearTimeout(relogioRascunho); await plugin('rascunho', {arquivos: JSON.parse(omni.rascunhos())}); };
+$('sair').onclick = () => emFila(() => guardarJa().then(() => plugin('sair'))).then(() => acabar('Sessão encerrada.'), e => status(e.message));
 
 addEventListener('hashchange', () => location.reload()); // link novo na mesma aba
 

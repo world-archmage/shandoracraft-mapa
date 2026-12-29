@@ -9,13 +9,20 @@
 <style>
   html, body { margin: 0; height: 100%; background: #14181f; color: #e8e8e8; font: 14px system-ui, sans-serif; }
   body { display: flex; flex-direction: column; }
-  #barra { display: flex; gap: 12px; align-items: center; padding: 6px 12px; }
-  #status { flex: 1; }
+  #barra { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 6px 12px; }
+  #status { flex: 1 0 240px; }
   button { font: inherit; padding: 3px 12px; }
   #outros { display: flex; gap: 14px; flex-wrap: wrap; }
   .marca { position: fixed; pointer-events: none; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 50%;
     border: 2px solid var(--cor); color: var(--cor); font: 11px system-ui; white-space: nowrap; line-height: 36px; text-shadow: 0 0 3px #000; }
   .marca.ativa { width: 22px; height: 22px; border-width: 3px; line-height: 50px; }
+  .marca, .cursor { transition: left .09s linear, top .09s linear; }
+  .cursor { position: fixed; pointer-events: none; margin: 0; padding: 14px 0 0 10px; color: var(--cor); font: bold 12px system-ui;
+    white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+  .cursor::before { content: ''; position: absolute; left: 0; top: 0; border: 8px solid transparent; border-top: 14px solid var(--cor);
+    border-left-width: 0; }
+  .campo { position: fixed; pointer-events: none; box-sizing: border-box; overflow: hidden; padding: 2px 4px; background: #14181fe6;
+    border: 2px solid var(--cor); color: var(--cor); white-space: pre-wrap; }
   iframe { flex: 1; border: 0; width: 100%; }
 </style>
 </head>
